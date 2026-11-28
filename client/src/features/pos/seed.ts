@@ -1,0 +1,449 @@
+export type ProductExtra = { name: string; price: number };
+export type Product = { id: string; name: string; category: string; price: number; icon: string; image?: string; desc: string; variants: string[]; ingredients: string[]; extras: ProductExtra[] };
+
+export const chanMenu: Product[] = [
+
+      {
+        id: "h-sencilla",
+        name: "Hamburguesa Sencilla",
+        category: "Hamburguesas",
+        price: 45,
+        icon: "🍔",
+        desc: "Carne a elegir, jamón, queso americano, tomate, cebolla, romanita y aderezos.",
+        variants: ["Pollo", "Sirloin", "Arrachera"],
+        ingredients: ["Jamón", "Queso Americano", "Tomate", "Cebolla", "Romanita", "Aderezos"],
+        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+      },
+      {
+        id: "h-sencilla-papas",
+        name: "Hamburguesa Sencilla c/ Papas",
+        category: "Hamburguesas",
+        price: 65,
+        icon: "🍟",
+        desc: "Hamburguesa sencilla con carne a elegir + porción de papas a la francesa.",
+        variants: ["Pollo", "Sirloin", "Arrachera"],
+        ingredients: ["Jamón", "Queso Americano", "Tomate", "Cebolla", "Romanita", "Aderezos"],
+        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+      },
+      {
+        id: "h-hawaiana",
+        name: "Hamburguesa Hawaiana",
+        category: "Hamburguesas",
+        price: 60,
+        icon: "🍍",
+        desc: "Carne a elegir, jamón, queso americano, tocino, piña, tomate, cebolla, romanita y aderezos.",
+        variants: ["Pollo", "Sirloin", "Arrachera"],
+        ingredients: ["Jamón", "Queso Americano", "Tocino", "Piña", "Tomate", "Cebolla", "Romanita", "Aderezos"],
+        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Piña", price: 10 }]
+      },
+      {
+        id: "h-hawaiana-papas",
+        name: "Hamburguesa Hawaiana c/ Papas",
+        category: "Hamburguesas",
+        price: 80,
+        icon: "🍍",
+        desc: "Hamburguesa hawaiana con tocino y piña + papas a la francesa.",
+        variants: ["Pollo", "Sirloin", "Arrachera"],
+        ingredients: ["Jamón", "Queso Americano", "Tocino", "Piña", "Tomate", "Cebolla", "Romanita", "Aderezos"],
+        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+      },
+      {
+        id: "h-doble",
+        name: "Hamburguesa Doble",
+        category: "Hamburguesas",
+        price: 65,
+        icon: "🍔",
+        desc: "Dos carnes a elegir, jamón, queso americano, tomate, cebolla, romanita y aderezos.",
+        variants: ["Pollo", "Sirloin", "Arrachera"],
+        ingredients: ["Jamón", "Queso Americano", "Tomate", "Cebolla", "Romanita", "Aderezos"],
+        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+      },
+      {
+        id: "h-doble-papas",
+        name: "Hamburguesa Doble c/ Papas",
+        category: "Hamburguesas",
+        price: 85,
+        icon: "🍔",
+        desc: "Hamburguesa doble carne + papas a la francesa.",
+        variants: ["Pollo", "Sirloin", "Arrachera"],
+        ingredients: ["Jamón", "Queso Americano", "Tomate", "Cebolla", "Romanita", "Aderezos"],
+        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+      },
+      {
+        id: "h-especial",
+        name: "Hamburguesa Especial",
+        category: "Hamburguesas",
+        price: 75,
+        icon: "🥓",
+        desc: "Carne a elegir, jamón, queso americano, tocino, salchicha, queso manchego, tomate, cebolla, romanita y aderezos.",
+        variants: ["Pollo", "Sirloin", "Arrachera"],
+        ingredients: ["Jamón", "Queso Americano", "Tocino", "Salchicha", "Queso Manchego", "Tomate", "Cebolla", "Romanita", "Aderezos"],
+        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+      },
+      {
+        id: "h-especial-papas",
+        name: "Hamburguesa Especial c/ Papas",
+        category: "Hamburguesas",
+        price: 95,
+        icon: "🥓",
+        desc: "Hamburguesa especial con tocino, salchicha y manchego + papas a la francesa.",
+        variants: ["Pollo", "Sirloin", "Arrachera"],
+        ingredients: ["Jamón", "Queso Americano", "Tocino", "Salchicha", "Queso Manchego", "Tomate", "Cebolla", "Romanita", "Aderezos"],
+        extras: [{ name: "Extra Queso", price: 10 }]
+      },
+      {
+        id: "h-super-hawaiana",
+        name: "Hamburguesa Super Hawaiana",
+        category: "Hamburguesas",
+        price: 85,
+        icon: "👑",
+        desc: "Carne a elegir, jamón, queso americano, tocino, salchicha, queso manchego, piña, tomate, cebolla, romanita y aderezos.",
+        variants: ["Pollo", "Sirloin", "Arrachera"],
+        ingredients: ["Jamón", "Queso Americano", "Tocino", "Salchicha", "Queso Manchego", "Piña", "Tomate", "Cebolla", "Romanita", "Aderezos"],
+        extras: [{ name: "Extra Queso", price: 10 }]
+      },
+      {
+        id: "h-super-hawaiana-papas",
+        name: "Hamburguesa Super Hawaiana c/ Papas",
+        category: "Hamburguesas",
+        price: 105,
+        icon: "👑",
+        desc: "La más completa con piña, tocino, salchicha y manchego + papas a la francesa.",
+        variants: ["Pollo", "Sirloin", "Arrachera"],
+        ingredients: ["Jamón", "Queso Americano", "Tocino", "Salchicha", "Queso Manchego", "Piña", "Tomate", "Cebolla", "Romanita", "Aderezos"],
+        extras: [{ name: "Extra Queso", price: 10 }]
+      },
+
+      {
+        id: "hd-chico-sencillo",
+        name: "Hot Dog Chico Sencillo",
+        category: "Hot Dogs y Paquetes",
+        price: 15,
+        icon: "🌭",
+        desc: "Hot dog chico tradicional con aderezos y verdura.",
+        variants: [],
+        ingredients: ["Tomate", "Cebolla", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "hd-chico-especial",
+        name: "Hot Dog Chico Especial",
+        category: "Hot Dogs y Paquetes",
+        price: 20,
+        icon: "🌭",
+        desc: "Hot dog chico preparado con jamón, queso manchego y tocino.",
+        variants: [],
+        ingredients: ["Jamón", "Queso Manchego", "Tocino", "Tomate", "Cebolla", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "hd-jumbo-sencillo",
+        name: "Hot Dog Jumbo Sencillo",
+        category: "Hot Dogs y Paquetes",
+        price: 20,
+        icon: "🌭",
+        desc: "Salchicha jumbo tradicional con verdura y aderezos.",
+        variants: [],
+        ingredients: ["Tomate", "Cebolla", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "hd-jumbo-especial",
+        name: "Hot Dog Jumbo Especial",
+        category: "Hot Dogs y Paquetes",
+        price: 25,
+        icon: "🌭",
+        desc: "Hot dog jumbo con jamón, queso manchego y tocino.",
+        variants: [],
+        ingredients: ["Jamón", "Queso Manchego", "Tocino", "Tomate", "Cebolla", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "hd-jumbo-sencillo-asar",
+        name: "Hot Dog Jumbo Sencillo de Asar",
+        category: "Hot Dogs y Paquetes",
+        price: 25,
+        icon: "🔥",
+        desc: "Salchicha jumbo para asar al carbón/plancha.",
+        variants: [],
+        ingredients: ["Tomate", "Cebolla", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "hd-jumbo-especial-asar",
+        name: "Hot Dog Jumbo Especial de Asar",
+        category: "Hot Dogs y Paquetes",
+        price: 30,
+        icon: "🔥",
+        desc: "Salchicha jumbo de asar con jamón, queso manchego y tocino.",
+        variants: [],
+        ingredients: ["Jamón", "Queso Manchego", "Tocino", "Tomate", "Cebolla", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "paq-1",
+        name: "Paquete #1 (2 Hot Dogs Chicos Esp. c/ Papas)",
+        category: "Hot Dogs y Paquetes",
+        price: 60,
+        icon: "🥡",
+        desc: "2 Hot dogs chicos especiales (jamón, manchego y tocino) acompañados de papas.",
+        variants: [],
+        ingredients: ["Jamón", "Queso Manchego", "Tocino", "Cebolla", "Tomate", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "paq-1-asar",
+        name: "Paquete #1 Asar (2 Chicos Esp. Salchicha Asar c/ Papas)",
+        category: "Hot Dogs y Paquetes",
+        price: 65,
+        icon: "🥡",
+        desc: "2 Hot dogs chicos especiales de salchicha de asar con papas a la francesa.",
+        variants: [],
+        ingredients: ["Jamón", "Queso Manchego", "Tocino", "Cebolla", "Tomate", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "paq-2",
+        name: "Paquete #2 (1 Hot Dog Jumbo Esp. c/ Papas)",
+        category: "Hot Dogs y Paquetes",
+        price: 50,
+        icon: "🥡",
+        desc: "1 Hot dog jumbo especial con porción de papas a la francesa.",
+        variants: [],
+        ingredients: ["Jamón", "Queso Manchego", "Tocino", "Cebolla", "Tomate", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "paq-2-asar",
+        name: "Paquete #2 Asar (1 Jumbo Esp. Salchicha Asar c/ Papas)",
+        category: "Hot Dogs y Paquetes",
+        price: 55,
+        icon: "🥡",
+        desc: "1 Hot dog jumbo especial de salchicha de asar acompañado de papas.",
+        variants: [],
+        ingredients: ["Jamón", "Queso Manchego", "Tocino", "Cebolla", "Tomate", "Aderezos"],
+        extras: []
+      },
+
+      {
+        id: "marq-bola",
+        name: "Marquesita Queso de Bola o Combinada",
+        category: "Marquesitas y Postres",
+        price: 50,
+        icon: "🧇",
+        desc: "Crujiente marquesita yucateca con auténtico queso de bola o combinada.",
+        variants: ["Queso de Bola", "Combinada"],
+        ingredients: ["Queso de Bola"],
+        extras: [
+          { name: "Nutella", price: 10 },
+          { name: "Lechera", price: 10 },
+          { name: "Cajeta", price: 10 },
+          { name: "Mermelada", price: 10 }
+        ]
+      },
+      {
+        id: "marq-americano",
+        name: "Marquesita Queso Americano",
+        category: "Marquesitas y Postres",
+        price: 20,
+        icon: "🧇",
+        desc: "Marquesita rellena de queso americano.",
+        variants: [],
+        ingredients: ["Queso Americano"],
+        extras: [
+          { name: "Nutella", price: 10 },
+          { name: "Lechera", price: 10 },
+          { name: "Cajeta", price: 10 },
+          { name: "Mermelada", price: 10 }
+        ]
+      },
+      {
+        id: "marq-comb-americano",
+        name: "Marquesita Combinada Queso Americano",
+        category: "Marquesitas y Postres",
+        price: 30,
+        icon: "🧇",
+        desc: "Marquesita combinada con queso americano y untable dulce.",
+        variants: ["Nutella", "Lechera", "Cajeta", "Mermelada"],
+        ingredients: ["Queso Americano"],
+        extras: [
+          { name: "Extra Nutella", price: 10 },
+          { name: "Extra Lechera", price: 10 },
+          { name: "Extra Cajeta", price: 10 },
+          { name: "Extra Mermelada", price: 10 }
+        ]
+      },
+      {
+        id: "churros",
+        name: "Orden de Churros",
+        category: "Marquesitas y Postres",
+        price: 40,
+        icon: "🥨",
+        desc: "Churros dorados y crujientes espolvoreados con azúcar y canela.",
+        variants: [],
+        ingredients: ["Azúcar y Canela"],
+        extras: [
+          { name: "Nutella", price: 10 },
+          { name: "Lechera", price: 10 },
+          { name: "Cajeta", price: 10 }
+        ]
+      },
+
+      {
+        id: "tostielotes",
+        name: "Tostielotes",
+        category: "Snacks y Esquites",
+        price: 50,
+        icon: "🌽",
+        desc: "Tostitos preparados con elote desgranado, queso, crema y chile.",
+        variants: [],
+        ingredients: ["Queso", "Crema", "Chile", "Limón"],
+        extras: []
+      },
+      {
+        id: "tostitos",
+        name: "Tostitos Preparados",
+        category: "Snacks y Esquites",
+        price: 50,
+        icon: "🌶️",
+        desc: "Tostitos preparados con queso, repollo, elote y chile jalapeño.",
+        variants: [],
+        ingredients: ["Queso", "Repollo", "Elote", "Chile Jalapeño"],
+        extras: []
+      },
+      {
+        id: "esq-chico",
+        name: "Esquites Chico",
+        category: "Snacks y Esquites",
+        price: 15,
+        icon: "🌽",
+        desc: "Vaso chico de esquites preparados al gusto.",
+        variants: [],
+        ingredients: ["Mayonesa", "Queso", "Chile", "Limón"],
+        extras: []
+      },
+      {
+        id: "esq-mediano",
+        name: "Esquites Mediano",
+        category: "Snacks y Esquites",
+        price: 25,
+        icon: "🌽",
+        desc: "Vaso mediano de esquites preparados.",
+        variants: [],
+        ingredients: ["Mayonesa", "Queso", "Chile", "Limón"],
+        extras: []
+      },
+      {
+        id: "esq-grande",
+        name: "Esquites Grande",
+        category: "Snacks y Esquites",
+        price: 30,
+        icon: "🌽",
+        desc: "Vaso grande de esquites preparados.",
+        variants: [],
+        ingredients: ["Mayonesa", "Queso", "Chile", "Limón"],
+        extras: []
+      },
+      {
+        id: "esq-jumbo",
+        name: "Esquites Jumbo",
+        category: "Snacks y Esquites",
+        price: 40,
+        icon: "🌽",
+        desc: "Vaso jumbo de esquites preparados.",
+        variants: [],
+        ingredients: ["Mayonesa", "Queso", "Chile", "Limón"],
+        extras: []
+      },
+      {
+        id: "esq-extra",
+        name: "Esquites Extra",
+        category: "Snacks y Esquites",
+        price: 50,
+        icon: "🌽",
+        desc: "Vaso tamaño extra grande de esquites preparados.",
+        variants: [],
+        ingredients: ["Mayonesa", "Queso", "Chile", "Limón"],
+        extras: []
+      },
+      {
+        id: "papas-plato",
+        name: "Papas a la Francesa (Plato)",
+        category: "Snacks y Esquites",
+        price: 40,
+        icon: "🍟",
+        desc: "Plato de papas a la francesa crujientes.",
+        variants: [],
+        ingredients: ["Cátsup", "Queso", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "papas-grande",
+        name: "Papas a la Francesa (Vaso Grande)",
+        category: "Snacks y Esquites",
+        price: 55,
+        icon: "🍟",
+        desc: "Vaso grande de papas a la francesa.",
+        variants: [],
+        ingredients: ["Cátsup", "Queso", "Aderezos"],
+        extras: []
+      },
+      {
+        id: "papas-jumbo",
+        name: "Papas a la Francesa (Vaso Jumbo)",
+        category: "Snacks y Esquites",
+        price: 70,
+        icon: "🍟",
+        desc: "Vaso jumbo súper abundante de papas a la francesa.",
+        variants: [],
+        ingredients: ["Cátsup", "Queso", "Aderezos"],
+        extras: []
+      },
+
+      {
+        id: "ref-coca-500",
+        name: "Coca-Cola 500ml",
+        category: "Refrescos",
+        price: 25,
+        icon: "🥤",
+        desc: "Refresco Coca-Cola presentación 500ml bien frío.",
+        variants: [],
+        ingredients: [],
+        extras: []
+      },
+      {
+        id: "ref-coca-135",
+        name: "Coca-Cola 1.35L",
+        category: "Refrescos",
+        price: 40,
+        icon: "🥤",
+        desc: "Botella familiar Coca-Cola 1.35 litros.",
+        variants: [],
+        ingredients: [],
+        extras: []
+      },
+      {
+        id: "ref-coca-25",
+        name: "Coca-Cola 2.5L",
+        category: "Refrescos",
+        price: 70,
+        icon: "🥤",
+        desc: "Botella grande Coca-Cola 2.5 litros.",
+        variants: [],
+        ingredients: [],
+        extras: []
+      },
+      {
+        id: "ref-sabor",
+        name: "Refresco de Sabor",
+        category: "Refrescos",
+        price: 30,
+        icon: "🧃",
+        desc: "Refresco de sabores variados bien frío.",
+        variants: ["Naranja", "Manzana", "Toronja", "Uva", "Fresa"],
+        ingredients: [],
+        extras: []
+      }
+    ];
+
+export const defaultBusiness = { name: "Hamburguesas Chan", subtitle: "Hamburguesas, Hot Dogs y Antojitos", footer: "¡Gracias por su preferencia en Hamburguesas Chan!", currency: "MXN", logo: "🍔" };

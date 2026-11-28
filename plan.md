@@ -1,0 +1,56 @@
+# Plan de Antojitos POS
+
+## Objetivo y decisiones aprobadas
+
+Convertir `punto_de_venta_multi_negocio_hamburguesas_chan_pos.html` en una PWA React multi-negocio, conservando como referencia visual y funcional el POS existente. La identidad inicial, los datos y el menú de Hamburguesas Chan se conservarán como negocio semilla/importable, no como valores obligatorios de cada instalación.
+
+- Supabase es el backend elegido para autenticación, configuración multi-negocio y sincronización.
+- El dueño administra desde el panel los negocios, los usuarios de caja y la cantidad de dispositivos autorizados por negocio. El valor inicial será un dispositivo por negocio, modificable por el dueño.
+- Un QR/URL de activación se crea en línea, se usa para vincular un equipo y no contiene claves administrativas. Cada equipo tiene una identidad persistente local y una autorización revocable cuando vuelva a conectarse.
+- La caja puede seguir operando offline tras completar activación e inicio de sesión al menos una vez en línea y haber cargado los datos del negocio. Sesiones existentes se almacenan localmente de forma persistente; gestión de cuentas, activaciones y permisos requiere conexión. La revocación no puede hacerse efectiva en un equipo desconectado hasta que se reconecte.
+- Las ventas se guardan primero en IndexedDB con identificador idempotente local, usuario de caja, dispositivo y negocio; la sincronización se reintenta al recuperar conectividad. El folio visible será resistente a colisiones entre cajas; no dependerá de un contador exclusivamente local.
+- No se pondrán llaves privilegiadas de Supabase en el cliente. El acceso de sincronización debe usar Supabase Auth y políticas RLS con aislamiento por negocio. Secretos de servidor se solicitarán/configurarán por un canal protegido.
+
+## Enfoque de implementación
+
+1. Migrar la interfaz de HTML imperativo a componentes React reutilizables, conservando la paleta naranja/rojo, tipografías Inter/Plus Jakarta Sans, layout de catálogo y comanda, diseño responsivo, modo oscuro e interacciones táctiles.
+2. Implementar dominio del POS para negocio, categorías, productos, variantes, ingredientes, extras, carrito, métodos de pago, cambio, ticket e historial. Preparar un adaptador local persistente con IndexedDB, semilla Hamburguesas Chan y cola de sincronización; evitar que una caída de red bloquee un cobro.
+3. Preparar adaptador Supabase/Auth para altas/invitaciones administradas, perfiles/roles, negocios, menús, configuración, ventas y dispositivos. Definir SQL/políticas RLS y operaciones de activación de un solo uso / liberación / cuota de dispositivos. Sin configuración real de Supabase el modo demostración local seguirá siendo usable; la sincronización remota se activa cuando se proporcionen URL, anon key y configuración SQL del proyecto Supabase.
+4. Crear flujos para onboarding/login en línea, activación mediante código/QR, usuario de caja, selección de negocio autorizado, panel del dueño, gestión de negocios/menús/productos/usuarios/dispositivos y QR/URL. Hacer explícito si los cambios remotos están pendientes de sincronizar.
+5. Convertir los flujos originales de voz, edición de productos, cobro, reimpresión, historial, respaldo JSON e identidad del negocio. La voz se mantiene como mejora con soporte de navegador; no se promete reconocimiento offline, pues depende del navegador/sistema.
+6. Implementar PWA con manifiesto e iconos propios, service worker para shell estático y almacenamiento de negocio/ventas en IndexedDB. El service worker no reemplaza la base local ni sincroniza escrituras por sí mismo; la cola local controla reintentos y deduplicación.
+7. Configuración de tickets: preferencia de ancho y encabezado/pie, impresión web como fallback, y conexión Bluetooth mediante Web Bluetooth donde exista. Web Bluetooth requiere HTTPS y soporte del navegador (comúnmente Chromium); iOS/Safari y algunas impresoras Bluetooth clásicas no exponen BLE a una PWA. Para impresoras no compatibles se usará diálogo del sistema/impresión compartida, o quedará pendiente un puente nativo/servicio del fabricante.
+
+## Alcance de esta entrega
+
+Construir una primera versión integrada y navegable del POS React/PWA, con la UI y los flujos principales representados en el HTML, persistencia offline local, panel para múltiples negocios y base de datos/configuración preparadas para conectar Supabase. El funcionamiento de una cuenta real, envío efectivo de QR, Auth/invitaciones, sincronización en nube y políticas RLS contra el proyecto real requieren las credenciales y configuración de Supabase del usuario; no deben simularse como conexión exitosa. La consola de administración se protegerá por rol y el negocio semilla no debe exponer ni mezclar datos entre tenants.
+
+## Diseño
+
+### Dirección
+
+Reutilizar la identidad visual del archivo fuente: punto de venta táctil, energético y de alto contraste para operación rápida en mostrador.
+
+- **Principios**: cobrar con pocos toques; lectura a distancia del precio/total; controles táctiles amplios; datos y estados offline siempre visibles.
+- **Color**: naranja de marca para acciones principales, rojo suave para alertas, verde para pago/sincronización, fondos neutros claros y superficies azul marino en tema oscuro. Contraste legible en ambientes de caja.
+- **Composición**: en escritorio, catálogo a la izquierda y comanda fija a la derecha; en móvil, catálogo a pantalla completa y comanda en cajón inferior. Panel administrativo separado por secciones/tablas y formularios.
+- **Motivos**: tarjetas compactas de producto con iconografía de categoría; cápsulas de estado de sincronización y folio; tarjeta de total como foco de cobro.
+- **Interacción/animación**: respuesta táctil breve al añadir/cobrar; transiciones cortas en drawers/modales; respetar `prefers-reduced-motion`; estados offline, pendiente y sincronizado diferenciables además del color.
+- **Tipografía**: Inter para controles/cuerpo y Plus Jakarta Sans para encabezados y totales; jerarquía breve y números de precio prominentes.
+- **Marca/voz**: “Antojitos POS”, ágil, confiable y práctica. CTAs: “Cobrar orden” y “Guardar venta en este equipo”. Microcopy: “Sin conexión: las ventas quedan guardadas aquí” y “Pendientes de sincronizar”.
+
+## Estructura principal del proyecto
+
+- `client/src/pages/` — pantalla de caja, acceso/activación, panel de administración y rutas.
+- `client/src/components/` — catálogo, tarjetas de producto, personalización, comanda, cobro, ticket, estado de red y formularios admin.
+- `client/src/features/pos/` — estado y reglas de dominio del POS, totales, folios y formato de ticket.
+- `client/src/features/admin/` — gestión de negocio, menú, productos, usuarios, dispositivos y configuración de impresora.
+- `client/src/lib/offline/` — IndexedDB, repositorios, cola/sync, migración de esquema y UUID idempotentes.
+- `client/src/lib/supabase/` — cliente público/Auth, tipos y adaptador de sincronización; sólo claves publicables sujetas a RLS.
+- `client/public/` — manifiesto, service worker/iconos y `manus-routes.json`.
+- `server/` — endpoints protegidos para acciones que requieren secreto de servidor, verificación de roles y coordinación segura de activación si Supabase no ofrece una función equivalente.
+- `supabase/` — SQL de tablas, índices, constraints y políticas RLS a aplicar en el proyecto del usuario.
+
+## Dependencias y límites
+
+Se utilizarán las dependencias React/TypeScript ya presentes y se añadirán sólo las necesarias para PWA, IndexedDB y Supabase, manteniendo el starter del proyecto. La autenticación elegida es Supabase Auth con usuarios administrados por el dueño (no OAuth de Manus como login de cajero). Antes de implementar una conexión real hacen falta URL y anon key del proyecto Supabase y permisos para configurar esquema/RLS; nunca solicitar ni guardar service-role key en el cliente. La impresión Bluetooth se diseñará como capacidad progresiva por API del navegador, no como garantía universal.
