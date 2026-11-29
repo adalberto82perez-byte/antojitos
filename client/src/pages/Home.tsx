@@ -140,6 +140,15 @@ export default function Home({
   const [paperWidth, setPaperWidth] = useState<"58mm" | "80mm">(() =>
     localStorage.getItem("antojitos-paper-width") === "80mm" ? "80mm" : "58mm"
   );
+  const [ticketPrintMode, setTicketPrintMode] = useState<"together" | "sequential">(() => {
+    const initialBusinessId =
+      new URLSearchParams(window.location.search).get("business") ||
+      localStorage.getItem("antojitos-active-business") ||
+      "biz-chan";
+    return localStorage.getItem(`antojitos-ticket-print-mode:${initialBusinessId}`) === "sequential"
+      ? "sequential"
+      : "together";
+  });
   const [searchHistory, setSearchHistory] = useState(false);
   const [showPendingOnly, setShowPendingOnly] = useState(false);
   const [offlineStatus, setOfflineStatus] = useState(!navigator.onLine);
@@ -205,6 +214,10 @@ export default function Home({
     businesses?.find(b => b.id === activeBizId) ??
     businesses?.[0] ??
     starterBusiness;
+  useEffect(() => {
+    const storedMode = localStorage.getItem(`antojitos-ticket-print-mode:${activeBizId}`);
+    setTicketPrintMode(storedMode === "sequential" ? "sequential" : "together");
+  }, [activeBizId]);
   const products = useLiveQuery(
     () => db.products.where("businessId").equals(activeBizId).toArray(),
     [activeBizId],
@@ -954,9 +967,9 @@ export default function Home({
       doc.body.replaceChildren(buildTicket(copyLabels[index]));
       printWindow.setTimeout(() => printWindow.print(), 100);
     };
-    if (copyLabels.length === 1) {
+    if (copyLabels.length === 1 || ticketPrintMode === "together") {
       printWindow.onafterprint = () => printWindow.close();
-      doc.body.replaceChildren(buildTicket(copyLabels[0]));
+      doc.body.replaceChildren(...copyLabels.map(buildTicket));
     } else {
       let currentCopy = 0;
       printWindow.onafterprint = () => {
@@ -3260,6 +3273,21 @@ ${credentials}`;
                       <option value={2}>2 copias</option>
                       <option value={1}>1 copia</option>
                     </select>
+                  </label>
+                  <label className="field-label">
+                    Envío de copias a la impresora
+                    <select
+                      value={ticketPrintMode}
+                      onChange={event => {
+                        const mode = event.target.value as "together" | "sequential";
+                        setTicketPrintMode(mode);
+                        localStorage.setItem(`antojitos-ticket-print-mode:${activeBizId}`, mode);
+                      }}
+                    >
+                      <option value="together">Juntas · un solo envío (recomendado)</option>
+                      <option value="sequential">Una por una · confirmar entre copias</option>
+                    </select>
+                    <small>Esta opción se guarda en este teléfono porque depende del servicio de impresión instalado.</small>
                   </label>
                   <button
                     className="primary-btn"
