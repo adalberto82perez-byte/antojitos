@@ -214,9 +214,24 @@ export default function Home({
     [activeBizId],
     []
   );
+  const categoryOrder = [
+    "Hot Dogs",
+    "Hot Dog Paquetes",
+    "Hamburguesas Clasicas",
+    "Hamburguesas Clasica Paquete",
+    "Hamburguesas Carne Elegir",
+    "Hamburguesas Carne Elegir Paquete",
+    "Papas a la francesa",
+    "Tostitos",
+    "Esquites",
+    "Churros",
+    "Refrescos",
+  ];
+  const productCategories = Array.from(new Set((products || []).map(p => p.category)));
   const categories = [
     "Todos",
-    ...Array.from(new Set((products || []).map(p => p.category))),
+    ...categoryOrder.filter(c => productCategories.includes(c)),
+    ...productCategories.filter(c => !categoryOrder.includes(c)),
   ];
   const filtered = (products || []).filter(
     p =>

@@ -6,7 +6,7 @@ export const chanMenu: Product[] = [
       {
         id: "h-sencilla",
         name: "Hamburguesa Sencilla",
-        category: "Hamburguesas",
+        category: "Hamburguesas Carne Elegir",
         price: 45,
         icon: "🍔",
         desc: "Carne a elegir, jamón, queso americano, tomate, cebolla, romanita y aderezos.",
@@ -17,7 +17,7 @@ export const chanMenu: Product[] = [
       {
         id: "h-sencilla-papas",
         name: "Hamburguesa Sencilla c/ Papas",
-        category: "Hamburguesas Paquetes",
+        category: "Hamburguesas Carne Elegir Paquete",
         price: 65,
         icon: "🍟",
         desc: "Hamburguesa sencilla con carne a elegir + porción de papas a la francesa.",
@@ -28,7 +28,7 @@ export const chanMenu: Product[] = [
       {
         id: "h-hawaiana",
         name: "Hamburguesa Hawaiana",
-        category: "Hamburguesas",
+        category: "Hamburguesas Carne Elegir",
         price: 60,
         icon: "🍍",
         desc: "Carne a elegir, jamón, queso americano, tocino, piña, tomate, cebolla, romanita y aderezos.",
@@ -39,7 +39,7 @@ export const chanMenu: Product[] = [
       {
         id: "h-hawaiana-papas",
         name: "Hamburguesa Hawaiana c/ Papas",
-        category: "Hamburguesas Paquetes",
+        category: "Hamburguesas Carne Elegir Paquete",
         price: 80,
         icon: "🍍",
         desc: "Hamburguesa hawaiana con tocino y piña + papas a la francesa.",
@@ -50,7 +50,7 @@ export const chanMenu: Product[] = [
       {
         id: "h-doble",
         name: "Hamburguesa Doble",
-        category: "Hamburguesas",
+        category: "Hamburguesas Carne Elegir",
         price: 65,
         icon: "🍔",
         desc: "Dos carnes a elegir, jamón, queso americano, tomate, cebolla, romanita y aderezos.",
@@ -61,7 +61,7 @@ export const chanMenu: Product[] = [
       {
         id: "h-doble-papas",
         name: "Hamburguesa Doble c/ Papas",
-        category: "Hamburguesas Paquetes",
+        category: "Hamburguesas Carne Elegir Paquete",
         price: 85,
         icon: "🍔",
         desc: "Hamburguesa doble carne + papas a la francesa.",
@@ -72,7 +72,7 @@ export const chanMenu: Product[] = [
       {
         id: "h-especial",
         name: "Hamburguesa Especial",
-        category: "Hamburguesas",
+        category: "Hamburguesas Carne Elegir",
         price: 75,
         icon: "🥓",
         desc: "Carne a elegir, jamón, queso americano, tocino, salchicha, queso manchego, tomate, cebolla, romanita y aderezos.",
@@ -83,7 +83,7 @@ export const chanMenu: Product[] = [
       {
         id: "h-especial-papas",
         name: "Hamburguesa Especial c/ Papas",
-        category: "Hamburguesas Paquetes",
+        category: "Hamburguesas Carne Elegir Paquete",
         price: 95,
         icon: "🥓",
         desc: "Hamburguesa especial con tocino, salchicha y manchego + papas a la francesa.",
@@ -94,7 +94,7 @@ export const chanMenu: Product[] = [
       {
         id: "h-super-hawaiana",
         name: "Hamburguesa Super Hawaiana",
-        category: "Hamburguesas",
+        category: "Hamburguesas Carne Elegir",
         price: 85,
         icon: "👑",
         desc: "Carne a elegir, jamón, queso americano, tocino, salchicha, queso manchego, piña, tomate, cebolla, romanita y aderezos.",
@@ -105,7 +105,7 @@ export const chanMenu: Product[] = [
       {
         id: "h-super-hawaiana-papas",
         name: "Hamburguesa Super Hawaiana c/ Papas",
-        category: "Hamburguesas Paquetes",
+        category: "Hamburguesas Carne Elegir Paquete",
         price: 105,
         icon: "👑",
         desc: "La más completa con piña, tocino, salchicha y manchego + papas a la francesa.",
@@ -117,7 +117,7 @@ export const chanMenu: Product[] = [
       {
         id: "hd-chico-sencillo",
         name: "Hot Dog Chico Sencillo",
-        category: "Hotdogs",
+        category: "Hot Dogs",
         price: 15,
         icon: "🌭",
         desc: "Hot dog chico tradicional con aderezos y verdura.",
@@ -128,7 +128,7 @@ export const chanMenu: Product[] = [
       {
         id: "hd-chico-especial",
         name: "Hot Dog Chico Especial",
-        category: "Hotdogs",
+        category: "Hot Dogs",
         price: 20,
         icon: "🌭",
         desc: "Hot dog chico preparado con jamón, queso manchego y tocino.",
@@ -139,7 +139,7 @@ export const chanMenu: Product[] = [
       {
         id: "hd-jumbo-sencillo",
         name: "Hot Dog Jumbo Sencillo",
-        category: "Hotdogs",
+        category: "Hot Dogs",
         price: 20,
         icon: "🌭",
         desc: "Salchicha jumbo tradicional con verdura y aderezos.",
@@ -150,7 +150,7 @@ export const chanMenu: Product[] = [
       {
         id: "hd-jumbo-especial",
         name: "Hot Dog Jumbo Especial",
-        category: "Hotdogs",
+        category: "Hot Dogs",
         price: 25,
         icon: "🌭",
         desc: "Hot dog jumbo con jamón, queso manchego y tocino.",
@@ -161,7 +161,7 @@ export const chanMenu: Product[] = [
       {
         id: "hd-jumbo-sencillo-asar",
         name: "Hot Dog Jumbo Sencillo de Asar",
-        category: "Hotdogs",
+        category: "Hot Dogs",
         price: 25,
         icon: "🔥",
         desc: "Salchicha jumbo para asar al carbón/plancha.",
@@ -172,7 +172,7 @@ export const chanMenu: Product[] = [
       {
         id: "hd-jumbo-especial-asar",
         name: "Hot Dog Jumbo Especial de Asar",
-        category: "Hotdogs",
+        category: "Hot Dogs",
         price: 30,
         icon: "🔥",
         desc: "Salchicha jumbo de asar con jamón, queso manchego y tocino.",
@@ -183,7 +183,7 @@ export const chanMenu: Product[] = [
       {
         id: "paq-1",
         name: "Paquete #1 (2 Hot Dogs Chicos Esp. c/ Papas)",
-        category: "Hotdogs Paquetes",
+        category: "Hot Dog Paquetes",
         price: 60,
         icon: "🥡",
         desc: "2 Hot dogs chicos especiales (jamón, manchego y tocino) acompañados de papas.",
@@ -194,7 +194,7 @@ export const chanMenu: Product[] = [
       {
         id: "paq-1-asar",
         name: "Paquete #1 Asar (2 Chicos Esp. Salchicha Asar c/ Papas)",
-        category: "Hotdogs Paquetes",
+        category: "Hot Dog Paquetes",
         price: 65,
         icon: "🥡",
         desc: "2 Hot dogs chicos especiales de salchicha de asar con papas a la francesa.",
@@ -205,7 +205,7 @@ export const chanMenu: Product[] = [
       {
         id: "paq-2",
         name: "Paquete #2 (1 Hot Dog Jumbo Esp. c/ Papas)",
-        category: "Hotdogs Paquetes",
+        category: "Hot Dog Paquetes",
         price: 50,
         icon: "🥡",
         desc: "1 Hot dog jumbo especial con porción de papas a la francesa.",
@@ -216,7 +216,7 @@ export const chanMenu: Product[] = [
       {
         id: "paq-2-asar",
         name: "Paquete #2 Asar (1 Jumbo Esp. Salchicha Asar c/ Papas)",
-        category: "Hotdogs Paquetes",
+        category: "Hot Dog Paquetes",
         price: 55,
         icon: "🥡",
         desc: "1 Hot dog jumbo especial de salchicha de asar acompañado de papas.",
@@ -448,7 +448,7 @@ export const chanMenu: Product[] = [
   {
     id: "h-img-sencilla",
     name: "Hamburguesa Sencilla (Carne)",
-    category: "Hamburguesas",
+    category: "Hamburguesas Clasicas",
     price: 30,
     icon: "🍔",
     desc: "Hamburguesa de carne con jamón y queso americano.",
@@ -459,7 +459,7 @@ export const chanMenu: Product[] = [
   {
     id: "h-img-sencilla-papas",
     name: "Hamburguesa Sencilla (Carne) c/ Papas",
-    category: "Hamburguesas Paquetes",
+    category: "Hamburguesas Clasica Paquete",
     price: 50,
     icon: "🍟",
     desc: "Hamburguesa sencilla de carne con jamón y queso americano, acompañada de papas a la francesa.",
@@ -470,7 +470,7 @@ export const chanMenu: Product[] = [
   {
     id: "h-img-hawaiana",
     name: "Hamburguesa Hawaiana (Carne)",
-    category: "Hamburguesas",
+    category: "Hamburguesas Clasicas",
     price: 40,
     icon: "🍍",
     desc: "Hamburguesa de carne con jamón, queso americano, tocino y piña.",
@@ -481,7 +481,7 @@ export const chanMenu: Product[] = [
   {
     id: "h-img-hawaiana-papas",
     name: "Hamburguesa Hawaiana (Carne) c/ Papas",
-    category: "Hamburguesas Paquetes",
+    category: "Hamburguesas Clasica Paquete",
     price: 60,
     icon: "🍟",
     desc: "Hamburguesa hawaiana de carne con jamón, queso americano, tocino y piña, acompañada de papas a la francesa.",
@@ -492,7 +492,7 @@ export const chanMenu: Product[] = [
   {
     id: "h-img-doble",
     name: "Hamburguesa Doble Carne",
-    category: "Hamburguesas",
+    category: "Hamburguesas Clasicas",
     price: 40,
     icon: "🍔",
     desc: "Hamburguesa de doble carne con jamón y queso americano.",
@@ -503,7 +503,7 @@ export const chanMenu: Product[] = [
   {
     id: "h-img-doble-papas",
     name: "Hamburguesa Doble Carne c/ Papas",
-    category: "Hamburguesas Paquetes",
+    category: "Hamburguesas Clasica Paquete",
     price: 60,
     icon: "🍟",
     desc: "Hamburguesa de doble carne con jamón y queso americano, acompañada de papas a la francesa.",
@@ -514,7 +514,7 @@ export const chanMenu: Product[] = [
   {
     id: "h-img-especial",
     name: "Hamburguesa Especial (Carne)",
-    category: "Hamburguesas",
+    category: "Hamburguesas Clasicas",
     price: 50,
     icon: "🥓",
     desc: "Hamburguesa de carne con salchicha, queso manchego, queso americano, jamón y tocino.",
@@ -525,7 +525,7 @@ export const chanMenu: Product[] = [
   {
     id: "h-img-especial-papas",
     name: "Hamburguesa Especial (Carne) c/ Papas",
-    category: "Hamburguesas Paquetes",
+    category: "Hamburguesas Clasica Paquete",
     price: 70,
     icon: "🍟",
     desc: "Hamburguesa especial de carne con salchicha, queso manchego, queso americano, jamón y tocino, acompañada de papas a la francesa.",
@@ -536,7 +536,7 @@ export const chanMenu: Product[] = [
   {
     id: "h-img-super-hawaiana",
     name: "Hamburguesa Super Hawaiana (Carne)",
-    category: "Hamburguesas",
+    category: "Hamburguesas Clasicas",
     price: 55,
     icon: "👑",
     desc: "Hamburguesa de carne con salchicha, queso manchego, jamón, queso americano, tocino y piña.",
@@ -547,7 +547,7 @@ export const chanMenu: Product[] = [
   {
     id: "h-img-super-hawaiana-papas",
     name: "Hamburguesa Super Hawaiana (Carne) c/ Papas",
-    category: "Hamburguesas Paquetes",
+    category: "Hamburguesas Clasica Paquete",
     price: 75,
     icon: "🍟",
     desc: "Hamburguesa super hawaiana de carne con salchicha, queso manchego, jamón, queso americano, tocino y piña, acompañada de papas a la francesa.",
