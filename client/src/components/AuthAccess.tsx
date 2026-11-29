@@ -9,6 +9,19 @@ type AuthAccessProps = {
   accessHref?: string;
 };
 
+function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(
+      () => reject(new DOMException("Se agotó el tiempo al restaurar la sesión", "TimeoutError")),
+      milliseconds
+    );
+    promise.then(
+      value => { window.clearTimeout(timeout); resolve(value); },
+      error => { window.clearTimeout(timeout); reject(error); }
+    );
+  });
+}
+
 export default function AuthAccess({ session, onSession, onReady, accessHref = "/superadmin" }: AuthAccessProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,13 +41,20 @@ export default function AuthAccess({ session, onSession, onReady, accessHref = "
       return;
     }
     let active = true;
-    void supabase.auth.getSession().then(({ data, error: sessionError }) => {
-      if (!active) return;
-      if (sessionError) setError(sessionError.message);
-      onSession(data.session);
-      setLoading(false);
-      onReady?.();
-    });
+    void withTimeout(supabase.auth.getSession(), 8000)
+      .then(({ data, error: sessionError }) => {
+        if (!active) return;
+        if (sessionError) setError(sessionError.message);
+        onSession(data.session);
+        setLoading(false);
+        onReady?.();
+      })
+      .catch(caught => {
+        if (!active) return;
+        setError(caught instanceof Error ? caught.message : "No se pudo restaurar la sesión; intenta de nuevo.");
+        setLoading(false);
+        onReady?.();
+      });
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
       if (active) onSession(nextSession);

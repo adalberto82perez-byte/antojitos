@@ -7,7 +7,20 @@ import { clearCachedIdentity, DeviceAuthorizationError, getSupabaseClient, isSup
 
 function isNetworkFailure(error: unknown): boolean {
   const value = error as { name?: string; status?: number; message?: string };
-  return value?.status === 0 || value?.name === "TypeError" || /network|fetch|offline|failed to connect/i.test(value?.message ?? "");
+  return value?.status === 0 || value?.name === "TypeError" || value?.name === "TimeoutError" || /network|fetch|offline|failed to connect|timeout|tiempo de espera/i.test(value?.message ?? "");
+}
+
+function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(
+      () => reject(new DOMException("Tiempo de espera agotado al conectar con Supabase", "TimeoutError")),
+      milliseconds
+    );
+    promise.then(
+      value => { window.clearTimeout(timeout); resolve(value); },
+      error => { window.clearTimeout(timeout); reject(error); }
+    );
+  });
 }
 
 export default function CloudPOSGate() {
@@ -37,7 +50,7 @@ export default function CloudPOSGate() {
       const cached = readCachedIdentity(nextSession.user.id);
       if (navigator.onLine) {
         try {
-          const fresh = await refreshCloudSnapshot(nextSession.user);
+          const fresh = await withTimeout(refreshCloudSnapshot(nextSession.user), 10000);
           setIdentity(fresh);
           setDeviceBlocked(false);
         } catch (caught) {
@@ -67,7 +80,13 @@ export default function CloudPOSGate() {
     const supabase = getSupabaseClient();
     if (!supabase) { setLoading(false); return; }
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => { if (active) void acceptSession(data.session); });
+    void withTimeout(supabase.auth.getSession(), 8000)
+      .then(({ data }) => { if (active) void acceptSession(data.session); })
+      .catch(caught => {
+        if (!active) return;
+        setError(caught instanceof Error ? caught.message : "No se pudo restaurar la sesión; vuelve a intentarlo.");
+        setLoading(false);
+      });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (active) void acceptSession(nextSession);
     });

@@ -12,7 +12,7 @@ export const chanMenu: Product[] = [
         desc: "Carne a elegir, jamón, queso americano, tomate, cebolla, romanita y aderezos.",
         variants: ["Pollo", "Sirloin", "Arrachera"],
         ingredients: ["Jamón", "Queso Americano", "Tomate", "Cebolla", "Romanita", "Aderezos"],
-        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
       },
       {
         id: "h-sencilla-papas",
@@ -23,7 +23,7 @@ export const chanMenu: Product[] = [
         desc: "Hamburguesa sencilla con carne a elegir + porción de papas a la francesa.",
         variants: ["Pollo", "Sirloin", "Arrachera"],
         ingredients: ["Jamón", "Queso Americano", "Tomate", "Cebolla", "Romanita", "Aderezos"],
-        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
       },
       {
         id: "h-hawaiana",
@@ -34,7 +34,7 @@ export const chanMenu: Product[] = [
         desc: "Carne a elegir, jamón, queso americano, tocino, piña, tomate, cebolla, romanita y aderezos.",
         variants: ["Pollo", "Sirloin", "Arrachera"],
         ingredients: ["Jamón", "Queso Americano", "Tocino", "Piña", "Tomate", "Cebolla", "Romanita", "Aderezos"],
-        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Piña", price: 10 }]
+        extras: [{ name: "Extra Piña", price: 10 }, { name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
       },
       {
         id: "h-hawaiana-papas",
@@ -45,7 +45,7 @@ export const chanMenu: Product[] = [
         desc: "Hamburguesa hawaiana con tocino y piña + papas a la francesa.",
         variants: ["Pollo", "Sirloin", "Arrachera"],
         ingredients: ["Jamón", "Queso Americano", "Tocino", "Piña", "Tomate", "Cebolla", "Romanita", "Aderezos"],
-        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
       },
       {
         id: "h-doble",
@@ -56,7 +56,7 @@ export const chanMenu: Product[] = [
         desc: "Dos carnes a elegir, jamón, queso americano, tomate, cebolla, romanita y aderezos.",
         variants: ["Pollo", "Sirloin", "Arrachera"],
         ingredients: ["Jamón", "Queso Americano", "Tomate", "Cebolla", "Romanita", "Aderezos"],
-        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
       },
       {
         id: "h-doble-papas",
@@ -67,7 +67,7 @@ export const chanMenu: Product[] = [
         desc: "Hamburguesa doble carne + papas a la francesa.",
         variants: ["Pollo", "Sirloin", "Arrachera"],
         ingredients: ["Jamón", "Queso Americano", "Tomate", "Cebolla", "Romanita", "Aderezos"],
-        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
       },
       {
         id: "h-especial",
@@ -78,7 +78,7 @@ export const chanMenu: Product[] = [
         desc: "Carne a elegir, jamón, queso americano, tocino, salchicha, queso manchego, tomate, cebolla, romanita y aderezos.",
         variants: ["Pollo", "Sirloin", "Arrachera"],
         ingredients: ["Jamón", "Queso Americano", "Tocino", "Salchicha", "Queso Manchego", "Tomate", "Cebolla", "Romanita", "Aderezos"],
-        extras: [{ name: "Extra Queso", price: 10 }, { name: "Extra Tocino", price: 15 }]
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
       },
       {
         id: "h-especial-papas",
@@ -89,7 +89,7 @@ export const chanMenu: Product[] = [
         desc: "Hamburguesa especial con tocino, salchicha y manchego + papas a la francesa.",
         variants: ["Pollo", "Sirloin", "Arrachera"],
         ingredients: ["Jamón", "Queso Americano", "Tocino", "Salchicha", "Queso Manchego", "Tomate", "Cebolla", "Romanita", "Aderezos"],
-        extras: [{ name: "Extra Queso", price: 10 }]
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
       },
       {
         id: "h-super-hawaiana",
@@ -100,7 +100,7 @@ export const chanMenu: Product[] = [
         desc: "Carne a elegir, jamón, queso americano, tocino, salchicha, queso manchego, piña, tomate, cebolla, romanita y aderezos.",
         variants: ["Pollo", "Sirloin", "Arrachera"],
         ingredients: ["Jamón", "Queso Americano", "Tocino", "Salchicha", "Queso Manchego", "Piña", "Tomate", "Cebolla", "Romanita", "Aderezos"],
-        extras: [{ name: "Extra Queso", price: 10 }]
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
       },
       {
         id: "h-super-hawaiana-papas",
@@ -111,7 +111,7 @@ export const chanMenu: Product[] = [
         desc: "La más completa con piña, tocino, salchicha y manchego + papas a la francesa.",
         variants: ["Pollo", "Sirloin", "Arrachera"],
         ingredients: ["Jamón", "Queso Americano", "Tocino", "Salchicha", "Queso Manchego", "Piña", "Tomate", "Cebolla", "Romanita", "Aderezos"],
-        extras: [{ name: "Extra Queso", price: 10 }]
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
       },
 
       {
@@ -123,7 +123,7 @@ export const chanMenu: Product[] = [
         desc: "Hot dog chico tradicional con aderezos y verdura.",
         variants: [],
         ingredients: ["Tomate", "Cebolla", "Aderezos"],
-        extras: []
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }]
       },
       {
         id: "hd-chico-especial",
@@ -134,7 +134,7 @@ export const chanMenu: Product[] = [
         desc: "Hot dog chico preparado con jamón, queso manchego y tocino.",
         variants: [],
         ingredients: ["Jamón", "Queso Manchego", "Tocino", "Tomate", "Cebolla", "Aderezos"],
-        extras: []
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }]
       },
       {
         id: "hd-jumbo-sencillo",
@@ -145,7 +145,7 @@ export const chanMenu: Product[] = [
         desc: "Salchicha jumbo tradicional con verdura y aderezos.",
         variants: [],
         ingredients: ["Tomate", "Cebolla", "Aderezos"],
-        extras: []
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }]
       },
       {
         id: "hd-jumbo-especial",
@@ -156,7 +156,7 @@ export const chanMenu: Product[] = [
         desc: "Hot dog jumbo con jamón, queso manchego y tocino.",
         variants: [],
         ingredients: ["Jamón", "Queso Manchego", "Tocino", "Tomate", "Cebolla", "Aderezos"],
-        extras: []
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }]
       },
       {
         id: "hd-jumbo-sencillo-asar",
@@ -167,7 +167,7 @@ export const chanMenu: Product[] = [
         desc: "Salchicha jumbo para asar al carbón/plancha.",
         variants: [],
         ingredients: ["Tomate", "Cebolla", "Aderezos"],
-        extras: []
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }]
       },
       {
         id: "hd-jumbo-especial-asar",
@@ -178,7 +178,7 @@ export const chanMenu: Product[] = [
         desc: "Salchicha jumbo de asar con jamón, queso manchego y tocino.",
         variants: [],
         ingredients: ["Jamón", "Queso Manchego", "Tocino", "Tomate", "Cebolla", "Aderezos"],
-        extras: []
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }]
       },
       {
         id: "paq-1",
@@ -189,7 +189,7 @@ export const chanMenu: Product[] = [
         desc: "2 Hot dogs chicos especiales (jamón, manchego y tocino) acompañados de papas.",
         variants: [],
         ingredients: ["Jamón", "Queso Manchego", "Tocino", "Cebolla", "Tomate", "Aderezos"],
-        extras: []
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }]
       },
       {
         id: "paq-1-asar",
@@ -200,7 +200,7 @@ export const chanMenu: Product[] = [
         desc: "2 Hot dogs chicos especiales de salchicha de asar con papas a la francesa.",
         variants: [],
         ingredients: ["Jamón", "Queso Manchego", "Tocino", "Cebolla", "Tomate", "Aderezos"],
-        extras: []
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }]
       },
       {
         id: "paq-2",
@@ -211,7 +211,7 @@ export const chanMenu: Product[] = [
         desc: "1 Hot dog jumbo especial con porción de papas a la francesa.",
         variants: [],
         ingredients: ["Jamón", "Queso Manchego", "Tocino", "Cebolla", "Tomate", "Aderezos"],
-        extras: []
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }]
       },
       {
         id: "paq-2-asar",
@@ -222,7 +222,7 @@ export const chanMenu: Product[] = [
         desc: "1 Hot dog jumbo especial de salchicha de asar acompañado de papas.",
         variants: [],
         ingredients: ["Jamón", "Queso Manchego", "Tocino", "Cebolla", "Tomate", "Aderezos"],
-        extras: []
+        extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }]
       },
 
       {
@@ -454,7 +454,7 @@ export const chanMenu: Product[] = [
     desc: "Hamburguesa de carne con jamón y queso americano.",
     variants: [],
     ingredients: ["Jamón", "Queso Americano"],
-    extras: []
+    extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
   },
   {
     id: "h-img-sencilla-papas",
@@ -465,7 +465,7 @@ export const chanMenu: Product[] = [
     desc: "Hamburguesa sencilla de carne con jamón y queso americano, acompañada de papas a la francesa.",
     variants: [],
     ingredients: ["Jamón", "Queso Americano"],
-    extras: []
+    extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
   },
   {
     id: "h-img-hawaiana",
@@ -476,7 +476,7 @@ export const chanMenu: Product[] = [
     desc: "Hamburguesa de carne con jamón, queso americano, tocino y piña.",
     variants: [],
     ingredients: ["Jamón", "Queso Americano", "Tocino", "Piña"],
-    extras: []
+    extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
   },
   {
     id: "h-img-hawaiana-papas",
@@ -487,7 +487,7 @@ export const chanMenu: Product[] = [
     desc: "Hamburguesa hawaiana de carne con jamón, queso americano, tocino y piña, acompañada de papas a la francesa.",
     variants: [],
     ingredients: ["Jamón", "Queso Americano", "Tocino", "Piña"],
-    extras: []
+    extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
   },
   {
     id: "h-img-doble",
@@ -498,7 +498,7 @@ export const chanMenu: Product[] = [
     desc: "Hamburguesa de doble carne con jamón y queso americano.",
     variants: [],
     ingredients: ["Jamón", "Queso Americano"],
-    extras: []
+    extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
   },
   {
     id: "h-img-doble-papas",
@@ -509,7 +509,7 @@ export const chanMenu: Product[] = [
     desc: "Hamburguesa de doble carne con jamón y queso americano, acompañada de papas a la francesa.",
     variants: [],
     ingredients: ["Jamón", "Queso Americano"],
-    extras: []
+    extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
   },
   {
     id: "h-img-especial",
@@ -520,7 +520,7 @@ export const chanMenu: Product[] = [
     desc: "Hamburguesa de carne con salchicha, queso manchego, queso americano, jamón y tocino.",
     variants: [],
     ingredients: ["Salchicha", "Queso Manchego", "Queso Americano", "Jamón", "Tocino"],
-    extras: []
+    extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
   },
   {
     id: "h-img-especial-papas",
@@ -531,7 +531,7 @@ export const chanMenu: Product[] = [
     desc: "Hamburguesa especial de carne con salchicha, queso manchego, queso americano, jamón y tocino, acompañada de papas a la francesa.",
     variants: [],
     ingredients: ["Salchicha", "Queso Manchego", "Queso Americano", "Jamón", "Tocino"],
-    extras: []
+    extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
   },
   {
     id: "h-img-super-hawaiana",
@@ -542,7 +542,7 @@ export const chanMenu: Product[] = [
     desc: "Hamburguesa de carne con salchicha, queso manchego, jamón, queso americano, tocino y piña.",
     variants: [],
     ingredients: ["Salchicha", "Queso Manchego", "Jamón", "Queso Americano", "Tocino", "Piña"],
-    extras: []
+    extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
   },
   {
     id: "h-img-super-hawaiana-papas",
@@ -553,7 +553,7 @@ export const chanMenu: Product[] = [
     desc: "Hamburguesa super hawaiana de carne con salchicha, queso manchego, jamón, queso americano, tocino y piña, acompañada de papas a la francesa.",
     variants: [],
     ingredients: ["Salchicha", "Queso Manchego", "Jamón", "Queso Americano", "Tocino", "Piña"],
-    extras: []
+    extras: [{ name: "Extra Queso", price: 3 }, { name: "Extra Tocino", price: 3 }, { name: "Extra Salchicha de Asar", price: 12 }]
   }
 ];
 

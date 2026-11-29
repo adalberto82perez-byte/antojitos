@@ -27,11 +27,15 @@ seed as (
     "extras": [
       {
         "name": "Extra Queso",
-        "price": 10
+        "price": 3
       },
       {
         "name": "Extra Tocino",
-        "price": 15
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
       }
     ]
   },
@@ -58,11 +62,15 @@ seed as (
     "extras": [
       {
         "name": "Extra Queso",
-        "price": 10
+        "price": 3
       },
       {
         "name": "Extra Tocino",
-        "price": 15
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
       }
     ]
   },
@@ -90,12 +98,20 @@ seed as (
     ],
     "extras": [
       {
-        "name": "Extra Queso",
+        "name": "Extra Piña",
         "price": 10
       },
       {
-        "name": "Extra Piña",
-        "price": 10
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
       }
     ]
   },
@@ -124,11 +140,15 @@ seed as (
     "extras": [
       {
         "name": "Extra Queso",
-        "price": 10
+        "price": 3
       },
       {
         "name": "Extra Tocino",
-        "price": 15
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
       }
     ]
   },
@@ -155,11 +175,15 @@ seed as (
     "extras": [
       {
         "name": "Extra Queso",
-        "price": 10
+        "price": 3
       },
       {
         "name": "Extra Tocino",
-        "price": 15
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
       }
     ]
   },
@@ -186,11 +210,15 @@ seed as (
     "extras": [
       {
         "name": "Extra Queso",
-        "price": 10
+        "price": 3
       },
       {
         "name": "Extra Tocino",
-        "price": 15
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
       }
     ]
   },
@@ -220,11 +248,15 @@ seed as (
     "extras": [
       {
         "name": "Extra Queso",
-        "price": 10
+        "price": 3
       },
       {
         "name": "Extra Tocino",
-        "price": 15
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
       }
     ]
   },
@@ -254,7 +286,15 @@ seed as (
     "extras": [
       {
         "name": "Extra Queso",
-        "price": 10
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
       }
     ]
   },
@@ -285,7 +325,15 @@ seed as (
     "extras": [
       {
         "name": "Extra Queso",
-        "price": 10
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
       }
     ]
   },
@@ -316,7 +364,15 @@ seed as (
     "extras": [
       {
         "name": "Extra Queso",
-        "price": 10
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
       }
     ]
   },
@@ -333,7 +389,16 @@ seed as (
       "Cebolla",
       "Aderezos"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      }
+    ]
   },
   {
     "id": "hd-chico-especial",
@@ -351,7 +416,16 @@ seed as (
       "Cebolla",
       "Aderezos"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      }
+    ]
   },
   {
     "id": "hd-jumbo-sencillo",
@@ -366,7 +440,16 @@ seed as (
       "Cebolla",
       "Aderezos"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      }
+    ]
   },
   {
     "id": "hd-jumbo-especial",
@@ -384,7 +467,16 @@ seed as (
       "Cebolla",
       "Aderezos"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      }
+    ]
   },
   {
     "id": "hd-jumbo-sencillo-asar",
@@ -399,7 +491,16 @@ seed as (
       "Cebolla",
       "Aderezos"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      }
+    ]
   },
   {
     "id": "hd-jumbo-especial-asar",
@@ -417,7 +518,16 @@ seed as (
       "Cebolla",
       "Aderezos"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      }
+    ]
   },
   {
     "id": "paq-1",
@@ -435,7 +545,16 @@ seed as (
       "Tomate",
       "Aderezos"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      }
+    ]
   },
   {
     "id": "paq-1-asar",
@@ -453,7 +572,16 @@ seed as (
       "Tomate",
       "Aderezos"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      }
+    ]
   },
   {
     "id": "paq-2",
@@ -471,7 +599,16 @@ seed as (
       "Tomate",
       "Aderezos"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      }
+    ]
   },
   {
     "id": "paq-2-asar",
@@ -489,7 +626,16 @@ seed as (
       "Tomate",
       "Aderezos"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      }
+    ]
   },
   {
     "id": "marq-bola",
@@ -833,7 +979,20 @@ seed as (
       "Jamón",
       "Queso Americano"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
+      }
+    ]
   },
   {
     "name": "Hamburguesa Sencilla (Carne) c/ Papas",
@@ -846,7 +1005,20 @@ seed as (
       "Jamón",
       "Queso Americano"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
+      }
+    ]
   },
   {
     "name": "Hamburguesa Hawaiana (Carne)",
@@ -861,7 +1033,20 @@ seed as (
       "Tocino",
       "Piña"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
+      }
+    ]
   },
   {
     "name": "Hamburguesa Hawaiana (Carne) c/ Papas",
@@ -876,7 +1061,20 @@ seed as (
       "Tocino",
       "Piña"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
+      }
+    ]
   },
   {
     "name": "Hamburguesa Doble Carne",
@@ -889,7 +1087,20 @@ seed as (
       "Jamón",
       "Queso Americano"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
+      }
+    ]
   },
   {
     "name": "Hamburguesa Doble Carne c/ Papas",
@@ -902,7 +1113,20 @@ seed as (
       "Jamón",
       "Queso Americano"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
+      }
+    ]
   },
   {
     "name": "Hamburguesa Especial (Carne)",
@@ -918,7 +1142,20 @@ seed as (
       "Jamón",
       "Tocino"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
+      }
+    ]
   },
   {
     "name": "Hamburguesa Especial (Carne) c/ Papas",
@@ -934,7 +1171,20 @@ seed as (
       "Jamón",
       "Tocino"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
+      }
+    ]
   },
   {
     "name": "Hamburguesa Super Hawaiana (Carne)",
@@ -951,7 +1201,20 @@ seed as (
       "Tocino",
       "Piña"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
+      }
+    ]
   },
   {
     "name": "Hamburguesa Super Hawaiana (Carne) c/ Papas",
@@ -968,7 +1231,20 @@ seed as (
       "Tocino",
       "Piña"
     ],
-    "extras": []
+    "extras": [
+      {
+        "name": "Extra Queso",
+        "price": 3
+      },
+      {
+        "name": "Extra Tocino",
+        "price": 3
+      },
+      {
+        "name": "Extra Salchicha de Asar",
+        "price": 12
+      }
+    ]
   }
 ]
 $seed$::jsonb) as x(name text, category text, price numeric, icon text, desc text, variants jsonb, ingredients jsonb, extras jsonb)
