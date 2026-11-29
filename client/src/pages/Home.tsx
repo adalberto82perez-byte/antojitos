@@ -141,6 +141,7 @@ export default function Home({
     localStorage.getItem("antojitos-paper-width") === "80mm" ? "80mm" : "58mm"
   );
   const [searchHistory, setSearchHistory] = useState(false);
+  const [showPendingOnly, setShowPendingOnly] = useState(false);
   const [offlineStatus, setOfflineStatus] = useState(!navigator.onLine);
   const [cashier, setCashier] = useState<UserRow>(() =>
     JSON.parse(
@@ -210,7 +211,14 @@ export default function Home({
     []
   );
   const sales = useLiveQuery(
-    () => db.sales.where("businessId").equals(activeBizId).reverse().toArray(),
+    () =>
+      db.sales.where("businessId").equals(activeBizId).toArray().then(rows =>
+        rows.sort(
+          (a, b) =>
+            Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
+            b.folio.localeCompare(a.folio, "es", { numeric: true })
+        )
+      ),
     [activeBizId],
     []
   );
@@ -241,6 +249,9 @@ export default function Home({
         `${p.name} ${p.category} ${p.desc}`
           .toLowerCase()
           .includes(query.toLowerCase()))
+  ).sort(
+    (a, b) =>
+      a.price - b.price || a.name.localeCompare(b.name, "es", { sensitivity: "base" })
   );
   const subtotal = cart.reduce(
     (sum, line) =>
@@ -256,6 +267,10 @@ export default function Home({
       !s.voidedAt &&
       new Date(s.createdAt).toDateString() === new Date().toDateString()
   );
+  const pendingSales = (sales || []).filter(
+    sale => !sale.voidedAt && sale.paymentStatus === "pay_on_delivery"
+  );
+  const visibleSales = showPendingOnly ? pendingSales : sales || [];
   const collectedToday = daySales
     .filter(s => s.paymentStatus !== "pay_on_delivery")
     .reduce((sum, sale) => sum + sale.total, 0);
@@ -727,6 +742,52 @@ export default function Home({
       });
     } catch (error) {
       announce(error instanceof Error ? error.message : "No se pudo actualizar el pago");
+    }
+  };
+  const markAllPendingSalesPaid = async () => {
+    if (!canManageSales || !pendingSales.length) return;
+    const methodInput = window.prompt(
+      "Método de pago recibido para todas las ventas pendientes: Efectivo, Tarjeta o Transferencia",
+      "Efectivo"
+    );
+    if (methodInput === null) return;
+    const method = ["Efectivo", "Tarjeta", "Transferencia"].find(
+      value => value.toLowerCase() === methodInput.trim().toLowerCase()
+    );
+    if (!method) {
+      announce("Método no válido; usa Efectivo, Tarjeta o Transferencia");
+      return;
+    }
+    if (method === "Efectivo" && !window.confirm(
+      "Se registrará cada venta en efectivo por el importe exacto, sin cambio. Si alguna llevó cambio, márcala individualmente. ¿Continuar?"
+    )) return;
+    if (!window.confirm(`¿Marcar ${pendingSales.length} ventas como pagadas con ${method}?`)) return;
+    const paidAt = new Date().toISOString();
+    const updates = pendingSales.map(sale => ({
+      ...sale,
+      paymentStatus: "paid" as const,
+      paidAt,
+      paymentMethod: method,
+      received: sale.total,
+      change: 0,
+      updatedAt: paidAt,
+      syncStatus: cloudIdentity ? "pending" as const : "synced" as const,
+      syncError: undefined,
+    }));
+    try {
+      await db.sales.bulkPut(updates);
+      if (cloudIdentity && navigator.onLine) {
+        const result = await syncPendingSales(cloudIdentity.userId, allowedBizIds);
+        announce(result.failed
+          ? `${updates.length} pagos guardados; algunos siguen pendientes de sincronizar`
+          : `${updates.length} ventas marcadas como pagadas`);
+      } else {
+        announce(cloudIdentity
+          ? `${updates.length} pagos guardados en este equipo; se sincronizarán al recuperar internet`
+          : `${updates.length} ventas marcadas como pagadas`);
+      }
+    } catch (error) {
+      announce(error instanceof Error ? error.message : "No se pudieron actualizar los pagos");
     }
   };
   const handleSaleConflict = async (
@@ -1851,14 +1912,28 @@ ${credentials}`;
                 </strong>
               </div>
             </div>
+            <div className="sale-actions" style={{ justifyContent: "space-between", margin: "12px 0" }}>
+              <button
+                className={showPendingOnly ? "text-button active" : "text-button"}
+                onClick={() => setShowPendingOnly(value => !value)}
+              >
+                {showPendingOnly ? "Mostrar todas las ventas" : `Solo pendientes de cobro (${pendingSales.length})`}
+              </button>
+              {canManageSales && pendingSales.length > 0 && (
+                <button className="text-button" onClick={() => void markAllPendingSalesPaid()}>
+                  Marcar todas como pagadas
+                </button>
+              )}
+            </div>
             <div className="sale-list">
-              {(sales || []).length === 0 ? (
+              {visibleSales.length === 0 ? (
                 <p className="empty-copy">
-                  Todavía no hay ventas. Cada venta se conservará en este
-                  equipo.
+                  {showPendingOnly
+                    ? "No hay ventas pendientes de cobro."
+                    : "Todavía no hay ventas. Cada venta se conservará en este equipo."}
                 </p>
               ) : (
-                (sales || []).map(s => (
+                visibleSales.map(s => (
                   <div className="sale-row" key={s.id}>
                     <div>
                       <strong>#{s.folio}</strong>
