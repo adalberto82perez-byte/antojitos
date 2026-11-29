@@ -1231,7 +1231,11 @@ ${credentials}`;
               </button>
             </div>
             <section className="option-group">
-              <h3>¿Agregar envío?</h3>
+              <h3>¿Es entrega a domicilio?</h3>
+              <p className="checkout-help">
+                Elige “Sin envío” o un monto de envío. Al elegir un monto,
+                aparecerá abajo el campo para escribir la dirección.
+              </p>
               <div className="option-list">
                 <button
                   className={shippingFee === 0 ? "option selected" : "option"}
@@ -1261,7 +1265,7 @@ ${credentials}`;
               </div>
             </section>
             {shippingFee > 0 && (
-              <label className="field-label">
+              <label className="field-label delivery-address-field">
                 Dirección de entrega
                 <textarea
                   required

@@ -817,6 +817,14 @@ export default function SuperAdmin() {
                       {sales.length === 500 ? "+ (límite cargado)" : ""}
                     </h3>
                   </div>
+                  <button
+                    className="secondary-btn"
+                    type="button"
+                    disabled={checking}
+                    onClick={() => void loadPanel(session)}
+                  >
+                    {checking ? "Actualizando…" : "Actualizar ventas"}
+                  </button>
                   <label className="field-label">
                     Filtrar negocio
                     <select
