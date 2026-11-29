@@ -9,6 +9,8 @@ create table if not exists public.businesses (
   ticket_footer text not null default '¡Gracias por su compra!',
   currency text not null default 'MXN',
   logo text not null default '🏪',
+  phone text not null default '',
+  ticket_copies integer not null default 2 check (ticket_copies in (1,2)),
   device_limit integer not null default 1 check (device_limit >= 1),
   owner_user_id uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
@@ -67,6 +69,7 @@ create table if not exists public.sales (
   cashier_name text not null,
   items jsonb not null,
   total numeric(12,2) not null check(total >= 0),
+  shipping_fee numeric(12,2) not null default 0 check(shipping_fee in (0,10,15,20,25,30,35)),
   payment_method text not null check(payment_method in ('Efectivo','Tarjeta','Transferencia')),
   cash_received numeric(12,2) not null default 0,
   change_given numeric(12,2) not null default 0,
@@ -119,7 +122,7 @@ revoke update on public.business_members from authenticated;
 grant update (active,display_name) on public.business_members to authenticated;
 -- Managers may edit business profile fields, but cannot transfer ownership or change the primary key.
 revoke update on public.businesses from authenticated;
-grant update (name,subtitle,ticket_footer,currency,logo,device_limit,updated_at) on public.businesses to authenticated;
+grant update (name,subtitle,ticket_footer,currency,logo,phone,ticket_copies,updated_at) on public.businesses to authenticated;
 
 -- Membership rows can be read by their user. Only owner/manager can manage membership.
 create policy members_read_self on public.business_members for select to authenticated using (user_id=(select auth.uid()) or public.has_business_role(business_id,array['owner','manager']));

@@ -18,6 +18,10 @@ export type CachedCloudIdentity = {
 };
 
 const CACHE_KEY = "antojitos-cloud-identity-v1";
+export const PLATFORM_ADMIN_EMAIL = "adalberto82.perez@gmail.com";
+export function isDesignatedPlatformAdmin(email?: string | null): boolean {
+  return (email ?? "").trim().toLowerCase() === PLATFORM_ADMIN_EMAIL;
+}
 let client: SupabaseClient | null | undefined;
 
 export function getSupabaseClient(): SupabaseClient | null {
@@ -86,6 +90,7 @@ function fromBusiness(row: any): Business {
   return {
     id: String(row.id), name: row.name, subtitle: row.subtitle ?? "", footer: row.ticket_footer ?? "",
     currency: row.currency ?? "MXN", logo: row.logo ?? "🏪", deviceLimit: Number(row.device_limit ?? 1), createdAt: row.created_at,
+    phone: row.phone ?? "", ticketCopies: Number(row.ticket_copies) === 1 ? 1 : 2,
   };
 }
 
@@ -111,13 +116,13 @@ export async function refreshCloudSnapshot(user: User): Promise<CachedCloudIdent
   const ids = memberships.map((membership) => membership.business_id as string);
   if (navigator.onLine) await syncPendingMetadata(ids);
   const [{ data: businesses, error: businessError }, { data: products, error: productError }] = await Promise.all([
-    supabase.from("businesses").select("id,name,subtitle,ticket_footer,currency,logo,device_limit,created_at").in("id", ids),
+    supabase.from("businesses").select("id,name,subtitle,ticket_footer,currency,logo,device_limit,phone,ticket_copies,created_at").in("id", ids),
     supabase.from("products").select("id,business_id,name,category,price,icon,image_url,description,variants,ingredients,extras,active").in("business_id", ids),
   ]);
   if (businessError) throw businessError;
   if (productError) throw productError;
   const { data: remoteSales, error: salesError } = await supabase.from("sales")
-    .select("id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,payment_method,cash_received,change_given")
+    .select("id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,payment_method,cash_received,change_given")
     .in("business_id", ids).order("sold_at", { ascending: false }).limit(1000);
   if (salesError) throw salesError;
   const [pendingBusinesses, pendingProducts] = await Promise.all([
@@ -133,7 +138,7 @@ export async function refreshCloudSnapshot(user: User): Promise<CachedCloudIdent
   const localSales: Sale[] = (remoteSales ?? []).map((row: any) => ({
     id: String(row.id), businessId: String(row.business_id), folio: row.folio, createdAt: row.sold_at,
     items: row.items ?? [], total: Number(row.total), paymentMethod: row.payment_method,
-    received: Number(row.cash_received ?? 0), change: Number(row.change_given ?? 0),
+    received: Number(row.cash_received ?? 0), change: Number(row.change_given ?? 0), shippingFee: Number(row.shipping_fee ?? 0),
     cashierId: row.cashier_user_id ?? "", cashierName: row.cashier_name ?? "", deviceId: row.device_id,
     syncStatus: "synced" as const,
   }));
@@ -170,6 +175,7 @@ function saleToRemote(sale: Sale, userId: string) {
     cashier_name: sale.cashierName,
     items: sale.items,
     total: sale.total,
+    shipping_fee: sale.shippingFee ?? 0,
     payment_method: sale.paymentMethod,
     cash_received: sale.received,
     change_given: sale.change,
@@ -256,7 +262,8 @@ function requireClient(): SupabaseClient {
 export async function saveBusinessToCloud(business: Business): Promise<void> {
   const { error } = await requireClient().from("businesses").update({
     name: business.name, subtitle: business.subtitle, ticket_footer: business.footer,
-    currency: business.currency, logo: business.logo, device_limit: business.deviceLimit, updated_at: new Date().toISOString(),
+    currency: business.currency, logo: business.logo,
+    phone: business.phone?.trim() ?? "", ticket_copies: business.ticketCopies === 1 ? 1 : 2, updated_at: new Date().toISOString(),
   }).eq("id", business.id);
   if (error) throw error;
 }

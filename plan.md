@@ -19,7 +19,15 @@ Convertir `punto_de_venta_multi_negocio_hamburguesas_chan_pos.html` en una PWA R
 4. Crear flujos para onboarding/login en línea, activación mediante código/QR, usuario de caja, selección de negocio autorizado, panel del dueño, gestión de negocios/menús/productos/usuarios/dispositivos y QR/URL. Hacer explícito si los cambios remotos están pendientes de sincronizar.
 5. Convertir los flujos originales de voz, edición de productos, cobro, reimpresión, historial, respaldo JSON e identidad del negocio. La voz se mantiene como mejora con soporte de navegador; no se promete reconocimiento offline, pues depende del navegador/sistema.
 6. Implementar PWA con manifiesto e iconos propios, service worker para shell estático y almacenamiento de negocio/ventas en IndexedDB. El service worker no reemplaza la base local ni sincroniza escrituras por sí mismo; la cola local controla reintentos y deduplicación.
-7. Configuración de tickets: preferencia de ancho y encabezado/pie, impresión web como fallback, y conexión Bluetooth mediante Web Bluetooth donde exista. Web Bluetooth requiere HTTPS y soporte del navegador (comúnmente Chromium); iOS/Safari y algunas impresoras Bluetooth clásicas no exponen BLE a una PWA. Para impresoras no compatibles se usará diálogo del sistema/impresión compartida, o quedará pendiente un puente nativo/servicio del fabricante.
+7. Configuración de tickets: preferencia de ancho y encabezado/pie, teléfono del negocio, una o dos copias (dos por defecto), impresión web como fallback, y conexión Bluetooth mediante Web Bluetooth donde exista. Web Bluetooth requiere HTTPS y soporte del navegador (comúnmente Chromium); iOS/Safari y algunas impresoras Bluetooth clásicas no exponen BLE a una PWA. Para impresoras no compatibles se usará diálogo del sistema/impresión compartida, o quedará pendiente un puente nativo/servicio del fabricante.
+
+## Ampliación solicitada
+
+- La gestión de permisos/licencias de plataforma queda restringida a la cuenta de `adalberto82.perez@gmail.com`. Mantener login con Supabase; ocultar la entrada global para otros usuarios y hacer que la autorización de plataforma se verifique en el servidor mediante RLS/función segura, no sólo mediante una condición visual. Sólo esta cuenta puede cambiar el límite de equipos y emitir, consultar o revocar activaciones/licencias; propietarios/gerentes conservan las funciones ordinarias del negocio.
+- Añadir `phone` opcional y `ticket_copies` configurable (1 o 2, valor inicial 2) al negocio. El panel local y el panel global deben admitir el número telefónico; mostrarlo en el ticket.
+- En el paso de cobro, ofrecer “Sin envío” o un cargo de $10, $15, $20, $25, $30 o $35. Guardar `shipping_fee` por venta; subtotal más envío determina total, pago en efectivo y cambio. Añadir el envío como concepto separado en el ticket. Las ventas anteriores al cambio se interpretan con envío $0.
+- Respetar la cantidad de copias en cada impresión nueva, reimpresión y prueba de impresión, conservando la impresión del navegador como fallback y la cola offline existente.
+- Implementar los cambios de persistencia con una nueva migración PostgreSQL aditiva y una ampliación del esquema local Dexie compatible con registros previos; ampliar las funciones de lectura, escritura y sincronización de Supabase sin perder ventas pendientes.
 
 ## Alcance de esta entrega
 
