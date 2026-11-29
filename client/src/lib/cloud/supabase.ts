@@ -155,8 +155,8 @@ export async function refreshCloudSnapshot(user: User): Promise<CachedCloudIdent
   if (!access.length) throw new Error("No hay negocios disponibles para esta cuenta.");
   const identity: CachedCloudIdentity = {
     userId: user.id,
-    email: user.email ?? "",
-    displayName: user.user_metadata?.full_name || user.user_metadata?.name || access[0].displayName || user.email || "Usuario",
+    email: user.email && !user.email.endsWith(".invalid") ? user.email : user.phone ?? user.user_metadata?.login_username ?? "",
+    displayName: user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.display_name || access[0].displayName || user.phone || user.user_metadata?.login_username || "Usuario",
     access,
     savedAt: new Date().toISOString(),
   };
@@ -290,11 +290,30 @@ export async function listBusinessMembers(businessId: string): Promise<CloudMemb
   return (data ?? []) as CloudMember[];
 }
 
-export async function inviteBusinessMember(businessId: string, email: string, role: "manager" | "cashier"): Promise<void> {
-  const { error } = await requireClient().functions.invoke("invite-business-member", {
-    body: { business_id: businessId, email: email.trim(), role },
+export type BusinessMemberInvite = {
+  mode: "email" | "whatsapp" | "manual";
+  displayName: string;
+  email?: string;
+  phone?: string;
+  username?: string;
+  role: "manager" | "cashier";
+};
+export type BusinessMemberInviteResult = {
+  invited: boolean;
+  mode: BusinessMemberInvite["mode"];
+  display_name: string;
+  email?: string;
+  phone?: string;
+  username?: string;
+  temporary_password?: string;
+  existing_account?: boolean;
+};
+export async function inviteBusinessMember(businessId: string, invite: BusinessMemberInvite): Promise<BusinessMemberInviteResult> {
+  const { data, error } = await requireClient().functions.invoke("invite-business-member", {
+    body: { business_id: businessId, mode: invite.mode, display_name: invite.displayName.trim(), email: invite.email?.trim(), phone: invite.phone?.trim(), username: invite.username?.trim(), role: invite.role },
   });
   if (error) throw error;
+  return data as BusinessMemberInviteResult;
 }
 
 export async function setBusinessMemberActive(businessId: string, userId: string, active: boolean): Promise<void> {

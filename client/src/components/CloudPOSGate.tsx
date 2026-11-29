@@ -25,6 +25,11 @@ export default function CloudPOSGate() {
       setLoading(false);
       return;
     }
+    if (nextSession.user.user_metadata?.must_change_password === true) {
+      setIdentity(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const cached = readCachedIdentity(nextSession.user.id);

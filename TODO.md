@@ -6,6 +6,8 @@
 
 - [~] **Control de acceso y superadministración exclusiva.** Las rutas de caja requieren sesión Supabase y membresía; la administración ordinaria por negocio requiere rol owner/manager; superadministración requiere `platform_admin`. La cuenta asociada a `adalberto82.perez@gmail.com` debe ser la única con autoridad para gestionar permisos/licencias de plataforma, modificar el límite de equipos y emitir, consultar o revocar autorizaciones de dispositivos. Ocultar el acceso global a otras cuentas y reforzar cada comprobación en Supabase/RLS; conservar autenticación normal y autorización de dispositivo. Sigue pendiente validar con usuarios/dispositivos reales.
 
+- [~] **Invitaciones y altas de usuarios.** Mantener invitación por correo; permitir invitación por WhatsApp ingresando teléfono E.164 y preparando un mensaje con enlace/credenciales temporales para revisión y envío manual; permitir que propietario o gerente creen cuentas sin correo ni WhatsApp con usuario y contraseña temporal. El cajero puede iniciar sesión con correo, teléfono o usuario y debe cambiar contraseña temporal antes de entrar; gerente sólo crea/reinicia cajeros y propietario puede crear gerentes o cajeros. Pendiente validar los tres flujos en el proyecto Supabase y en dispositivos reales.
+
 - [~] **Administración por negocio y datos de ticket.** Mantener las rutas `/superadmin` y `/admin`, el directorio/alta de negocios, menú/productos, usuarios, límites y dispositivos. En el panel del negocio, permitir guardar el teléfono/celular del negocio; mostrarlo en los tickets impresos. Actualizar el alta global para que admita teléfono y guardar sin conexión cuando aplique.
 
 - [~] **Cargo de envío por venta.** Antes de guardar/cerrar una venta, preguntar si se agrega envío; permitir elegir sin envío o exactamente `$10`, `$15`, `$20`, `$25`, `$30` o `$35`. Sumar el cargo al total cobrado, al efectivo recibido/cambio cuando corresponda, persistirlo con la venta offline y sincronizarlo a Supabase. Imprimir el cargo como concepto separado en el ticket. Ventas antiguas sin el campo deben mostrarse con cargo `$0`.
@@ -16,7 +18,7 @@
 
 - [~] **Licencia comercial.** Se implementan identidad, membresía y activación de dispositivo; no existe suscripción comercial/pago/vencimiento/renovación. Definir y construir esto antes de ofrecer planes de licencia.
 
-- [~] **Supabase/PostgreSQL.** Las migraciones de plataforma, atribución, verificación de dispositivos y acceso server-side del catálogo ya existen. Añadir una migración incremental para teléfono del negocio, copias configurables y cargo de envío; no reescribir migraciones desplegadas. Aplicar/verificar la migración en el proyecto conectado antes de depender de esos campos en nube.
+- [x] **Supabase/PostgreSQL.** Las migraciones incrementales de teléfono, copias, envío y control exclusivo de licencias están aplicadas al proyecto `app generica antojitos` y sus políticas/datos bootstrap fueron verificadas. La Edge Function de usuarios aún debe desplegarse después de esta ampliación.
 
 - [~] **Impresión POS.** Tickets imprimibles; detección BLE progresiva. Envío ESC/POS requiere validar modelo concreto y la impresión física de varias copias requiere validación con hardware real.
 

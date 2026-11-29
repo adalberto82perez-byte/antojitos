@@ -15,7 +15,7 @@ export default function ActivateDevice() {
 
   const activate = useCallback(async (activeSession: Session | null) => {
     setSession(activeSession);
-    if (!activeSession || !token || attempted.current) return;
+    if (!activeSession || activeSession.user.user_metadata?.must_change_password === true || !token || attempted.current) return;
     attempted.current = true;
     setBusy(true);
     setError("");
@@ -48,7 +48,7 @@ export default function ActivateDevice() {
     {error && <div className="auth-error" role="alert">{error}</div>}
     {message && <div className="auth-success" role="status">{message}</div>}
     {busy && <p className="auth-muted">Validando QR y descargando el negocio…</p>}
-    {!session && token && <AuthAccess session={session} onSession={handleAccessSession} accessHref={`/activate?token=${encodeURIComponent(token)}`}/>}
+    {(!session || session.user.user_metadata?.must_change_password === true) && token && <AuthAccess session={session} onSession={handleAccessSession} accessHref={`/activate?token=${encodeURIComponent(token)}`}/>}
     <a className="auth-admin-link" href="/">Volver al POS</a>
   </section></main>;
 }
