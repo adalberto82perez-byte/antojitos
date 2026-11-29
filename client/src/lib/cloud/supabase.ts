@@ -35,6 +35,23 @@ export function getSupabaseClient(): SupabaseClient | null {
   return client;
 }
 
+export class DeviceAuthorizationError extends Error {
+  constructor() {
+    super("Este dispositivo no está autorizado para usar este negocio. Inicia sesión aquí y activa este equipo con un QR emitido por el administrador.");
+    this.name = "DeviceAuthorizationError";
+  }
+}
+
+export function getOrCreateDeviceFingerprint(): string {
+  let deviceId = localStorage.getItem("antojitos-device-id");
+  if (!deviceId || deviceId.startsWith("local-")) {
+    deviceId = makeId();
+    if (deviceId.startsWith("local-")) throw new Error("Este navegador no ofrece un generador criptográfico seguro para autorizar el equipo.");
+    localStorage.setItem("antojitos-device-id", deviceId);
+  }
+  return deviceId;
+}
+
 export function isSupabaseConfigured(): boolean {
   return getSupabaseClient() !== null;
 }
@@ -112,8 +129,19 @@ export async function refreshCloudSnapshot(user: User): Promise<CachedCloudIdent
     .eq("user_id", user.id).eq("active", true);
   if (memberError) throw memberError;
   if (!memberships?.length) throw new Error("Tu cuenta todavía no tiene acceso a un negocio.");
+  const deviceFingerprint = getOrCreateDeviceFingerprint();
+  const deviceChecks = await Promise.all(memberships.map(async (membership) => {
+    const { data, error } = await supabase.rpc("is_active_device", {
+      p_business_id: membership.business_id as string,
+      p_fingerprint: deviceFingerprint,
+    });
+    if (error) throw error;
+    return data === true ? membership : null;
+  }));
+  const authorizedMemberships = deviceChecks.filter((membership): membership is NonNullable<typeof membership> => membership !== null);
+  if (!authorizedMemberships.length) throw new DeviceAuthorizationError();
 
-  const ids = memberships.map((membership) => membership.business_id as string);
+  const ids = authorizedMemberships.map((membership) => membership.business_id as string);
   if (navigator.onLine) await syncPendingMetadata(ids);
   const [{ data: businesses, error: businessError }, { data: products, error: productError }] = await Promise.all([
     supabase.from("businesses").select("id,name,subtitle,ticket_footer,currency,logo,device_limit,phone,ticket_copies,created_at").in("id", ids),
@@ -147,7 +175,7 @@ export async function refreshCloudSnapshot(user: User): Promise<CachedCloudIdent
     await db.products.bulkPut(localProducts);
     if (localSales.length) await db.sales.bulkPut(localSales);
   });
-  const access: BusinessAccess[] = memberships.map((membership) => ({
+  const access: BusinessAccess[] = authorizedMemberships.map((membership) => ({
     businessId: membership.business_id as string,
     role: membership.role as BusinessAccess["role"],
     displayName: membership.display_name || "",
@@ -233,12 +261,7 @@ export async function consumeDeviceActivation(token: string): Promise<void> {
   if (!supabase || !navigator.onLine) throw new Error("La activación necesita conexión a internet.");
   const user = await getCurrentUser();
   if (!user) throw new Error("Inicia sesión con la cuenta invitada al negocio antes de activar este equipo.");
-  let deviceId = localStorage.getItem("antojitos-device-id");
-  if (!deviceId || deviceId.startsWith("local-")) {
-    deviceId = makeId();
-    if (deviceId.startsWith("local-")) throw new Error("Este navegador no ofrece un generador criptográfico seguro para activar el equipo.");
-    localStorage.setItem("antojitos-device-id", deviceId);
-  }
+  const deviceId = getOrCreateDeviceFingerprint();
   const { error } = await supabase.rpc("consume_device_activation", { p_token: token, p_device_fingerprint: deviceId, p_label: navigator.userAgent.slice(0, 80) || "Caja" });
   if (error) throw error;
   localStorage.removeItem("antojitos-device-activation");

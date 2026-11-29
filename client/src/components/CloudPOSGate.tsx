@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { Link } from "wouter";
 import Home from "@/pages/Home";
 import AuthAccess from "@/components/AuthAccess";
-import { getSupabaseClient, isSupabaseConfigured, readCachedIdentity, refreshCloudSnapshot, signOut, syncPendingSales, type CachedCloudIdentity } from "@/lib/cloud/supabase";
+import { clearCachedIdentity, DeviceAuthorizationError, getSupabaseClient, isSupabaseConfigured, readCachedIdentity, refreshCloudSnapshot, signOut, syncPendingSales, type CachedCloudIdentity } from "@/lib/cloud/supabase";
 
 function isNetworkFailure(error: unknown): boolean {
   const value = error as { name?: string; status?: number; message?: string };
@@ -16,10 +16,12 @@ export default function CloudPOSGate() {
   const [identity, setIdentity] = useState<CachedCloudIdentity | null>(null);
   const [loading, setLoading] = useState(configured);
   const [error, setError] = useState("");
+  const [deviceBlocked, setDeviceBlocked] = useState(false);
 
   const acceptSession = useCallback(async (nextSession: Session | null) => {
     setSession(nextSession);
     setError("");
+    setDeviceBlocked(false);
     if (!nextSession) {
       setIdentity(null);
       setLoading(false);
@@ -37,6 +39,7 @@ export default function CloudPOSGate() {
         try {
           const fresh = await refreshCloudSnapshot(nextSession.user);
           setIdentity(fresh);
+          setDeviceBlocked(false);
         } catch (caught) {
           if (cached && isNetworkFailure(caught)) setIdentity(cached);
           else throw caught;
@@ -48,6 +51,10 @@ export default function CloudPOSGate() {
       }
     } catch (caught) {
       setIdentity(null);
+      if (caught instanceof DeviceAuthorizationError) {
+        clearCachedIdentity();
+        setDeviceBlocked(true);
+      }
       setError(caught instanceof Error ? caught.message : "No se pudo recuperar el acceso al negocio.");
     } finally {
       setLoading(false);
@@ -69,7 +76,6 @@ export default function CloudPOSGate() {
 
   useEffect(() => {
     if (!identity || !session) return;
-    const ids = identity.access.map((entry) => entry.businessId);
     const user = session.user;
     const sync = () => {
       if (!navigator.onLine) return;
@@ -77,9 +83,15 @@ export default function CloudPOSGate() {
         try {
           const fresh = await refreshCloudSnapshot(user);
           setIdentity(fresh);
-          await syncPendingSales(identity.userId, ids);
+          setDeviceBlocked(false);
+          await syncPendingSales(fresh.userId, fresh.access.map((entry) => entry.businessId));
         } catch (caught) {
-          if (!isNetworkFailure(caught)) setError(caught instanceof Error ? caught.message : "Supabase rechazó la sesión o el acceso al negocio.");
+          if (caught instanceof DeviceAuthorizationError) {
+            clearCachedIdentity();
+            setIdentity(null);
+            setDeviceBlocked(true);
+            setError(caught.message);
+          } else if (!isNetworkFailure(caught)) setError(caught instanceof Error ? caught.message : "Supabase rechazó la sesión o el acceso al negocio.");
         }
       })();
     };
@@ -90,6 +102,7 @@ export default function CloudPOSGate() {
 
   if (!configured) return import.meta.env.DEV ? <Home /> : <main className="auth-page"><section className="notice-box warning"><b>Acceso no disponible</b><p>La aplicación no tiene configurada la autenticación de Supabase. No se permite usar la caja ni administrar datos en este despliegue.</p></section><p className="auth-pos-link"><Link href="/superadmin">Abrir superadministración</Link></p></main>;
   if (loading) return <div className="loading-screen"><span className="brand-mark">🍔</span><b>Verificando sesión y negocio…</b></div>;
+  if (deviceBlocked && session) return <main className="auth-page"><section className="notice-box warning"><b>Acceso detenido: dispositivo no autorizado</b><p>El usuario y contraseña son correctos, pero este dispositivo no tiene permiso para este negocio. El permiso se comprueba antes de descargar menú, ventas o abrir la caja.</p><p>La autorización se vincula a este navegador y al negocio al activar un QR. Para cambiar de equipo, el administrador debe revocar el anterior o aumentar el cupo y emitir un QR nuevo; abre ese QR en este dispositivo.</p></section></main>;
   if (!identity || !session) return <main className="auth-page">
     {error && <div className="auth-error" role="alert">{error}</div>}
     {session && <section className="notice-box warning"><b>Cuenta sin negocio asignado</b><p>La cuenta está autenticada, pero no tiene una membresía activa. Si eres administradora de plataforma, entra al panel global para crear negocios o solicitar el alta inicial.</p></section>}
