@@ -14,3 +14,4 @@ grant execute on function public.is_active_device(uuid,text) to authenticated;
 
 -- The Edge Function uses the service-role client for its one-time bootstrap.
 grant all on public.platform_admins to service_role;
+grant all on public.products to service_role;

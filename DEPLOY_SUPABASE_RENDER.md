@@ -2,7 +2,7 @@
 
 ## Estado
 
-Supabase/PostgreSQL: proyecto `teeukvazcblktkoyahti`. Aplicadas las migraciones `platform_admins_device_sales` y `device_authorization`; desplegadas `invite-business-member` (JWT obligatorio) y `bootstrap-platform-admin` (one-shot, cerrado al existir primer admin). El primer superadmin `adalberto82.perez@gmail.com` ya fue invitado por correo, dado de alta en `platform_admins` y debe aceptar la invitación/establecer contraseña antes de iniciar sesión. El negocio inicial “Hamburguesas Chan” está creado con ese usuario como propietario; falta cargar el seed de 38 productos.
+Supabase/PostgreSQL: proyecto `teeukvazcblktkoyahti`. Aplicadas las migraciones de admin global, venta por equipo activo y autorización de dispositivos; desplegada `invite-business-member` con JWT. El superadmin `adalberto82.perez@gmail.com` ya fue invitado y asignado; debe aceptar el correo y establecer contraseña. “Hamburguesas Chan” está creado a nombre del owner, y los 38 productos originales están cargados. Los endpoints one-shot de bootstrap/seed se cerraron luego de usarse.
 
 Render: `https://antojitos-app.onrender.com`, servicio `antojitos-app`, repositorio `https://github.com/adalberto82perez-byte/antojitos`, rama `main`, auto-deploy por commit. Verificar después de cada push `/api/health`, `/manus-routes.json`, `/activate`, `/login` y `/superadmin`.
 
@@ -18,8 +18,8 @@ La licencia comercial con pago, plan, vencimiento o renovación **no está imple
 
 1. Abre el correo de invitación de Supabase para `adalberto82.perez@gmail.com`, acéptalo y establece contraseña.
 2. Entra a `https://antojitos-app.onrender.com/superadmin` e inicia sesión.
-3. El negocio “Hamburguesas Chan” ya está creado y vinculado como propietario; carga sus 38 productos mediante `supabase/seed-chan.sql` en Supabase SQL Editor (el archivo selecciona por el nombre exacto).
-4. En ese negocio, confirma el menú y genera QR. Abre la URL en el terminal deseado con sesión de un usuario miembro. Para autorizar más equipos, aumenta el límite y emite nuevos QR.
+3. El negocio “Hamburguesas Chan” y sus 38 productos originales ya están cargados y vinculados a tu usuario propietario. Revisa el menú.
+4. En ese negocio, genera un QR. Abre la URL en el terminal deseado con sesión de un usuario miembro. Para autorizar más equipos, aumenta el límite y emite nuevos QR.
 5. Prueba una venta de bajo importe con conexión; confirma atribución y sincronización antes del uso comercial.
 
 ## Offline, despliegue y seguridad
