@@ -32,6 +32,7 @@ export default function SuperAdmin() {
   const [message, setMessage] = useState("");
   const [lastCreated, setLastCreated] = useState("");
   const [error, setError] = useState("");
+  const passwordResetFlow = new URLSearchParams(window.location.search).get("passwordReset") === "true";
 
   const loadPanel = useCallback(async (activeSession: Session | null) => {
     setChecking(true);
@@ -80,7 +81,7 @@ export default function SuperAdmin() {
 
   return <main className="superadmin-page">
     <header className="superadmin-top"><Link href="/" className="brand-block"><span className="brand-mark">🍽️</span><span><h1>Antojitos POS</h1><p>Administración de plataforma</p></span></Link><nav><Link href="/">Ir al POS</Link>{session && <button className="secondary-btn" onClick={async () => { const supabase = getSupabaseClient(); if (supabase) await supabase.auth.signOut(); setSession(null); }}>Cerrar sesión</button>}</nav></header>
-    {!session ? <section className="superadmin-login"><p>Inicia sesión con la cuenta que fue habilitada como superadministradora de la plataforma.</p><AuthAccess session={session} onSession={updateSession} accessHref="/superadmin"/></section> : <section className="superadmin-content">
+    {!session || passwordResetFlow ? <section className="superadmin-login"><p>{passwordResetFlow ? "Define una contraseña nueva para tu cuenta." : "Inicia sesión con la cuenta que fue habilitada como superadministradora de la plataforma."}</p><AuthAccess session={session} onSession={updateSession} accessHref="/superadmin"/></section> : <section className="superadmin-content">
       <div className="superadmin-title"><div><small>CONTROL GLOBAL</small><h2>Panel superadministrativo</h2><p>Gestión global de negocios de Antojitos POS.</p></div><span className="auth-user-chip">{session.user.email}</span></div>
       {checking ? <div className="notice-box">Comprobando permisos y cargando negocios…</div> : !isAdmin ? <section className="superadmin-denied"><span>🔒</span><h2>Acceso denegado</h2><p>La cuenta autenticada no tiene permisos de superadministrador en la plataforma.</p><Link className="primary-btn" href="/">Volver al POS</Link><p className="auth-muted">Si crees que esto es un error, solicita que el administrador de plataforma habilite tu cuenta.</p></section> : <>
         {error && <div className="auth-error" role="alert">{error}</div>}{message && <div className="auth-success" role="status">{message}{lastCreated&&<p><Link href={`/admin?business=${lastCreated}`}>Abrir el panel para cargar el menú y administrar este negocio</Link></p>}</div>}
