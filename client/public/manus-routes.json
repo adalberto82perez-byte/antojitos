@@ -1,1 +1,1 @@
-{"routes":[{"path":"/","title":"Caja | Antojitos POS"},{"path":"/admin","title":"Administración | Antojitos POS"},{"path":"/404","title":"Página no encontrada | Antojitos POS"}]}
+{"routes":[{"path":"/","title":"Caja | Antojitos POS"},{"path":"/admin","title":"Administración | Antojitos POS"},{"path":"/activate","title":"Activar equipo | Antojitos POS"},{"path":"/login","title":"Acceso | Antojitos POS"},{"path":"/superadmin","title":"Superadministración | Antojitos POS"},{"path":"/404","title":"Página no encontrada | Antojitos POS"}]}

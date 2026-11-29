@@ -1,0 +1,96 @@
+import { useCallback, useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { Link } from "wouter";
+import Home from "@/pages/Home";
+import AuthAccess from "@/components/AuthAccess";
+import { getSupabaseClient, isSupabaseConfigured, readCachedIdentity, refreshCloudSnapshot, signOut, syncPendingSales, type CachedCloudIdentity } from "@/lib/cloud/supabase";
+
+function isNetworkFailure(error: unknown): boolean {
+  const value = error as { name?: string; status?: number; message?: string };
+  return value?.status === 0 || value?.name === "TypeError" || /network|fetch|offline|failed to connect/i.test(value?.message ?? "");
+}
+
+export default function CloudPOSGate() {
+  const configured = isSupabaseConfigured();
+  const [session, setSession] = useState<Session | null>(null);
+  const [identity, setIdentity] = useState<CachedCloudIdentity | null>(null);
+  const [loading, setLoading] = useState(configured);
+  const [error, setError] = useState("");
+
+  const acceptSession = useCallback(async (nextSession: Session | null) => {
+    setSession(nextSession);
+    setError("");
+    if (!nextSession) {
+      setIdentity(null);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const cached = readCachedIdentity(nextSession.user.id);
+      if (navigator.onLine) {
+        try {
+          const fresh = await refreshCloudSnapshot(nextSession.user);
+          setIdentity(fresh);
+        } catch (caught) {
+          if (cached && isNetworkFailure(caught)) setIdentity(cached);
+          else throw caught;
+        }
+      } else if (cached) {
+        setIdentity(cached);
+      } else {
+        throw new Error("Este equipo aún no ha iniciado sesión y descargado su negocio estando conectado.");
+      }
+    } catch (caught) {
+      setIdentity(null);
+      setError(caught instanceof Error ? caught.message : "No se pudo recuperar el acceso al negocio.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  const handleAccessSession = useCallback((next: Session | null) => { void acceptSession(next); }, [acceptSession]);
+
+  useEffect(() => {
+    if (!configured) { setLoading(false); return; }
+    const supabase = getSupabaseClient();
+    if (!supabase) { setLoading(false); return; }
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => { if (active) void acceptSession(data.session); });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (active) void acceptSession(nextSession);
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, [configured, acceptSession]);
+
+  useEffect(() => {
+    if (!identity || !session) return;
+    const ids = identity.access.map((entry) => entry.businessId);
+    const user = session.user;
+    const sync = () => {
+      if (!navigator.onLine) return;
+      void (async () => {
+        try {
+          const fresh = await refreshCloudSnapshot(user);
+          setIdentity(fresh);
+          await syncPendingSales(identity.userId, ids);
+        } catch (caught) {
+          if (!isNetworkFailure(caught)) setError(caught instanceof Error ? caught.message : "Supabase rechazó la sesión o el acceso al negocio.");
+        }
+      })();
+    };
+    sync();
+    window.addEventListener("online", sync);
+    return () => window.removeEventListener("online", sync);
+  }, [session?.user.id, identity?.access.map((entry) => entry.businessId).join(",")]);
+
+  if (!configured) return import.meta.env.DEV ? <Home /> : <main className="auth-page"><section className="notice-box warning"><b>Acceso no disponible</b><p>La aplicación no tiene configurada la autenticación de Supabase. No se permite usar la caja ni administrar datos en este despliegue.</p></section><p className="auth-pos-link"><Link href="/superadmin">Abrir superadministración</Link></p></main>;
+  if (loading) return <div className="loading-screen"><span className="brand-mark">🍔</span><b>Verificando sesión y negocio…</b></div>;
+  if (!identity || !session) return <main className="auth-page">
+    {error && <div className="auth-error" role="alert">{error}</div>}
+    {session && <section className="notice-box warning"><b>Cuenta sin negocio asignado</b><p>La cuenta está autenticada, pero no tiene una membresía activa. Si eres administradora de plataforma, entra al panel global para crear negocios o solicitar el alta inicial.</p></section>}
+    <AuthAccess session={session} onSession={handleAccessSession} accessHref="/"/>
+    <p className="auth-pos-link"><Link href="/superadmin">Abrir superadministración</Link></p>
+  </main>;
+
+  return <Home cloudIdentity={identity} onCloudSignOut={async () => { await signOut(); setSession(null); setIdentity(null); }}/>
+}
