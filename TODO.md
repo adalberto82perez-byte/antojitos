@@ -22,6 +22,6 @@
 
 - [~] **Impresión POS.** Tickets imprimibles; detección BLE progresiva. Envío ESC/POS requiere validar modelo concreto y la impresión física de varias copias requiere validación con hardware real.
 
-- [~] **Render/GitHub.** Render `https://antojitos-app.onrender.com`, conectado al repo autorizado. Enviar los cambios al `main` autorizado y confirmar el despliegue antes de cerrar, sin afirmar validación física no realizada.
+- [x] **Render/GitHub.** El commit de acceso global se envió a `origin/main` y `github/main`; Render `antojitos-app` terminó `live` y `https://antojitos-app.onrender.com/api/health` respondió `200`. No se afirma validación física ni prueba E2E en teléfono real.
 
 - [x] **Comprobaciones automatizadas.** `pnpm check`, `pnpm test` (7 pruebas) y `pnpm build` pasaron para esta entrega. Son verificaciones de código, no una prueba E2E con sesión/terminal real ni certificación absoluta de seguridad.
