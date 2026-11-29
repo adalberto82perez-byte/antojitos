@@ -1902,6 +1902,10 @@ ${credentials}`;
                 <strong>{formatMoney(collectedToday)}</strong>
               </div>
               <div>
+                <small>Vendido hoy</small>
+                <strong>{formatMoney(daySales.reduce((sum, sale) => sum + sale.total, 0))}</strong>
+              </div>
+              <div>
                 <small>Órdenes activas</small>
                 <strong>{daySales.length}</strong>
               </div>
