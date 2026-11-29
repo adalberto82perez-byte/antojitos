@@ -39,6 +39,15 @@ export function getSupabaseClient(): SupabaseClient | null {
   client =
     url && key
       ? createClient(url, key, {
+          global: {
+            fetch: (input, init) => {
+              const headers = new Headers(init?.headers);
+              const fingerprint = localStorage.getItem("antojitos-device-id");
+              if (fingerprint)
+                headers.set("x-device-fingerprint", fingerprint);
+              return fetch(input, { ...init, headers });
+            },
+          },
           auth: {
             persistSession: true,
             autoRefreshToken: true,
@@ -174,6 +183,39 @@ function fromProduct(row: any): LocalProduct {
   };
 }
 
+function saleFromRemote(row: any): Sale {
+  return {
+    id: String(row.id),
+    businessId: String(row.business_id),
+    folio: row.folio,
+    createdAt: row.sold_at,
+    items: row.items ?? [],
+    total: Number(row.total),
+    paymentMethod: row.payment_method,
+    received: Number(row.cash_received ?? 0),
+    change: Number(row.change_given ?? 0),
+    shippingFee: Number(row.shipping_fee ?? 0),
+    deliveryType:
+      row.delivery_type ??
+      ((Number(row.shipping_fee) || 0) > 0 || Boolean(row.delivery_address)
+        ? "delivery"
+        : "pickup"),
+    customerName: row.customer_name ?? "",
+    deliveryAddress: row.delivery_address ?? "",
+    paymentStatus: row.payment_status ?? "paid",
+    paidAt: row.paid_at ?? row.sold_at,
+    cashierId: row.cashier_user_id ?? "",
+    cashierName: row.cashier_name ?? "",
+    deviceId: row.device_id,
+    syncStatus: "synced",
+    updatedAt: row.updated_at ?? undefined,
+    syncBaseUpdatedAt: row.updated_at ?? undefined,
+    voidedAt: row.voided_at ?? null,
+    voidedBy: row.voided_by ?? null,
+    voidReason: row.void_reason ?? null,
+  };
+}
+
 /** Loads the authenticated user's membership and the allowed business/menu snapshots into IndexedDB. */
 export async function refreshCloudSnapshot(
   user: User
@@ -239,7 +281,10 @@ export async function refreshCloudSnapshot(
   const ids = authorizedMemberships.map(
     membership => membership.business_id as string
   );
-  if (navigator.onLine) await syncPendingMetadata(ids);
+  if (navigator.onLine) {
+    await syncPendingMetadata(ids);
+    await syncPendingSales(user.id, ids);
+  }
   const [
     { data: businesses, error: businessError },
     { data: products, error: productError },
@@ -264,7 +309,7 @@ export async function refreshCloudSnapshot(
   const { data: remoteSales, error: salesError } = await supabase
     .from("sales")
     .select(
-      "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_address,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason"
+      "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_type,customer_name,delivery_address,payment_status,paid_at,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason"
     )
     .in("business_id", ids)
     .order("sold_at", { ascending: false })
@@ -290,27 +335,55 @@ export async function refreshCloudSnapshot(
   for (const row of pendingProducts)
     if (!localProducts.some(product => product.id === row.id))
       localProducts.push(row);
-  const localSales: Sale[] = (remoteSales ?? []).map((row: any) => ({
-    id: String(row.id),
-    businessId: String(row.business_id),
-    folio: row.folio,
-    createdAt: row.sold_at,
-    items: row.items ?? [],
-    total: Number(row.total),
-    paymentMethod: row.payment_method,
-    received: Number(row.cash_received ?? 0),
-    change: Number(row.change_given ?? 0),
-    shippingFee: Number(row.shipping_fee ?? 0),
-    deliveryAddress: row.delivery_address ?? "",
-    cashierId: row.cashier_user_id ?? "",
-    cashierName: row.cashier_name ?? "",
-    deviceId: row.device_id,
-    syncStatus: "synced" as const,
-    updatedAt: row.updated_at ?? undefined,
-    voidedAt: row.voided_at ?? null,
-    voidedBy: row.voided_by ?? null,
-    voidReason: row.void_reason ?? null,
-  }));
+  const existingSales = await db.sales
+    .filter(sale => ids.includes(sale.businessId))
+    .toArray();
+  const existingSalesById = new Map(existingSales.map(sale => [sale.id, sale]));
+  const localSales: Sale[] = (remoteSales ?? []).map((row: any) => {
+    const existing = existingSalesById.get(String(row.id));
+    if (
+      existing &&
+      ["pending", "failed", "conflict"].includes(existing.syncStatus)
+    )
+      return existing;
+    return {
+      id: String(row.id),
+      businessId: String(row.business_id),
+      folio: row.folio,
+      createdAt: row.sold_at,
+      items: row.items ?? [],
+      total: Number(row.total),
+      paymentMethod: row.payment_method,
+      received: Number(row.cash_received ?? 0),
+      change: Number(row.change_given ?? 0),
+      shippingFee: Number(row.shipping_fee ?? 0),
+      deliveryType:
+        row.delivery_type ??
+        ((Number(row.shipping_fee) || 0) > 0 || Boolean(row.delivery_address)
+          ? "delivery"
+          : "pickup"),
+      customerName: row.customer_name ?? "",
+      deliveryAddress: row.delivery_address ?? "",
+      paymentStatus: row.payment_status ?? "paid",
+      paidAt: row.paid_at ?? row.sold_at,
+      cashierId: row.cashier_user_id ?? "",
+      cashierName: row.cashier_name ?? "",
+      deviceId: row.device_id,
+      syncStatus: "synced" as const,
+      updatedAt: row.updated_at ?? undefined,
+      syncBaseUpdatedAt: row.updated_at ?? undefined,
+      voidedAt: row.voided_at ?? null,
+      voidedBy: row.voided_by ?? null,
+      voidReason: row.void_reason ?? null,
+    };
+  });
+  for (const sale of existingSales) {
+    if (
+      !localSales.some(remote => remote.id === sale.id) &&
+      sale.syncStatus !== "synced"
+    )
+      localSales.push(sale);
+  }
   await db.transaction("rw", db.businesses, db.products, db.sales, async () => {
     await db.businesses.bulkPut(localBusinesses);
     await db.products.bulkPut(localProducts);
@@ -356,19 +429,103 @@ function saleToRemote(sale: Sale, userId: string) {
     device_id: sale.deviceId,
     folio: sale.folio,
     sold_at: sale.createdAt,
-    cashier_user_id: userId,
+    cashier_user_id: sale.cashierId || userId,
     cashier_name: sale.cashierName,
     items: sale.items,
     total: sale.total,
     shipping_fee: sale.shippingFee ?? 0,
+    delivery_type: sale.deliveryType ?? "pickup",
+    customer_name: sale.customerName ?? "",
     delivery_address: sale.deliveryAddress ?? null,
+    payment_status: sale.paymentStatus ?? "paid",
+    paid_at: sale.paymentStatus === "pay_on_delivery" ? null : sale.paidAt ?? sale.createdAt,
     payment_method: sale.paymentMethod,
     cash_received: sale.received,
     change_given: sale.change,
+    voided_at: sale.voidedAt ?? null,
+    void_reason: sale.voidReason ?? null,
   };
 }
 
-/** Idempotent retry: the sale UUID is the Postgres primary key and duplicate retries do not create a second sale. */
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return `{${Object.keys(object)
+      .sort()
+      .map(key => `${JSON.stringify(key)}:${stableJson(object[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+function remoteSaleMatches(row: any, sale: Sale, userId: string): boolean {
+  const expected = saleToRemote(sale, userId);
+  const comparable = [
+    ["business_id", expected.business_id],
+    ["device_id", expected.device_id],
+    ["folio", expected.folio],
+    ["sold_at", expected.sold_at],
+    ["cashier_user_id", expected.cashier_user_id],
+    ["cashier_name", expected.cashier_name],
+    ["total", expected.total],
+    ["shipping_fee", expected.shipping_fee],
+    ["delivery_type", expected.delivery_type],
+    ["customer_name", expected.customer_name],
+    ["delivery_address", expected.delivery_address],
+    ["payment_status", expected.payment_status],
+    ["paid_at", expected.paid_at],
+    ["payment_method", expected.payment_method],
+    ["cash_received", expected.cash_received],
+    ["change_given", expected.change_given],
+    ["void_reason", expected.void_reason],
+  ] as const;
+  return (
+    comparable.every(([key, value]) => {
+      const actual = row[key] ?? null;
+      const wanted = value ?? null;
+      if (key === "total" || key === "shipping_fee" || key === "cash_received" || key === "change_given")
+        return Number(actual) === Number(wanted);
+      if (key === "sold_at" || key === "paid_at")
+        return actual == null || wanted == null
+          ? actual == null && wanted == null
+          : new Date(actual).getTime() === new Date(wanted).getTime();
+      return actual === wanted;
+    }) &&
+    stableJson(row.items ?? []) === stableJson(expected.items) &&
+    Boolean(row.voided_at) === Boolean(sale.voidedAt)
+  );
+}
+
+const SALE_SELECT =
+  "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_type,customer_name,delivery_address,payment_status,paid_at,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason";
+
+export async function resolveSaleConflict(
+  saleId: string,
+  choice: "remote" | "local"
+): Promise<void> {
+  const local = await db.sales.get(saleId);
+  if (!local) throw new Error("No se encontró la copia local de la venta.");
+  const { data, error } = await requireClient()
+    .from("sales")
+    .select(SALE_SELECT)
+    .eq("id", saleId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("La venta ya no está disponible en la nube.");
+  if (choice === "remote") {
+    await db.sales.put(saleFromRemote(data));
+  } else {
+    await db.sales.put({
+      ...local,
+      syncStatus: "pending",
+      syncError: undefined,
+      syncBaseUpdatedAt: data.updated_at,
+    });
+  }
+}
+
+/** Inserts once, updates only against the version last seen, and retains concurrent edits for explicit review. */
 export async function syncPendingSales(
   userId: string,
   businessIds: string[]
@@ -386,25 +543,82 @@ export async function syncPendingSales(
   let failed = 0;
   for (const sale of pending) {
     if (sale.cashierId && sale.cashierId !== userId) {
-      await db.sales.update(sale.id, { syncStatus: "failed" });
+      await db.sales.update(sale.id, {
+        syncStatus: "failed",
+        syncError:
+          "Inicia sesión con la cuenta que registró esta venta para sincronizarla sin cambiar su autor.",
+      });
       failed += 1;
       continue;
     }
-    const { error } = await supabase
-      .from("sales")
-      .upsert(saleToRemote(sale, userId), {
-        onConflict: "id",
-        ignoreDuplicates: true,
-      });
-    if (error) {
-      await db.sales.update(sale.id, { syncStatus: "failed" });
-      failed += 1;
-    } else {
+    try {
+      const existing = await supabase
+        .from("sales")
+        .select(SALE_SELECT)
+        .eq("id", sale.id)
+        .maybeSingle();
+      if (existing.error) throw existing.error;
+
+      let saved: any = null;
+      if (!existing.data) {
+        const inserted = await supabase
+          .from("sales")
+          .insert(saleToRemote(sale, userId))
+          .select(SALE_SELECT)
+          .maybeSingle();
+        if (!inserted.error && inserted.data) saved = inserted.data;
+        else {
+          // A previous timed-out insert may have committed; confirm its exact payload before retrying.
+          const afterInsert = await supabase
+            .from("sales")
+            .select(SALE_SELECT)
+            .eq("id", sale.id)
+            .maybeSingle();
+          if (afterInsert.error) throw inserted.error ?? afterInsert.error;
+          if (afterInsert.data && remoteSaleMatches(afterInsert.data, sale, userId))
+            saved = afterInsert.data;
+          else if (afterInsert.data)
+            throw new Error("conflict:La venta ya existe con datos distintos en la nube.");
+          else throw inserted.error;
+        }
+      } else if (remoteSaleMatches(existing.data, sale, userId)) {
+        saved = existing.data;
+      } else if (!sale.syncBaseUpdatedAt) {
+        throw new Error("conflict:No hay una versión base para verificar esta edición local.");
+      } else if (existing.data.updated_at !== sale.syncBaseUpdatedAt) {
+        throw new Error("conflict:La venta cambió en otro equipo; se conservó la copia local para revisión.");
+      } else {
+        const updated = await supabase
+          .from("sales")
+          .update(saleToRemote(sale, userId))
+          .eq("id", sale.id)
+          .eq("updated_at", sale.syncBaseUpdatedAt)
+          .select(SALE_SELECT)
+          .maybeSingle();
+        if (updated.error) throw updated.error;
+        if (!updated.data)
+          throw new Error("conflict:La venta cambió durante la sincronización; se conservó la copia local.");
+        saved = updated.data;
+      }
+
       await db.sales.update(sale.id, {
         syncStatus: "synced",
+        syncError: undefined,
         syncedAt: new Date().toISOString(),
+        updatedAt: saved.updated_at ?? sale.updatedAt,
+        syncBaseUpdatedAt: saved.updated_at ?? sale.syncBaseUpdatedAt,
+        voidedAt: saved.voided_at ?? null,
+        voidedBy: saved.voided_by ?? sale.voidedBy ?? null,
+        voidReason: saved.void_reason ?? sale.voidReason ?? null,
       });
       synced += 1;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Error al sincronizar";
+      await db.sales.update(sale.id, {
+        syncStatus: message.startsWith("conflict:") ? "conflict" : "failed",
+        syncError: message.replace(/^conflict:/, ""),
+      });
+      failed += 1;
     }
   }
   return { synced, failed };

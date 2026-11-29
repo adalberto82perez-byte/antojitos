@@ -47,6 +47,7 @@ import {
   setPlatformDeviceLimit,
   syncPendingMetadata,
   syncPendingSales,
+  resolveSaleConflict,
   type CloudDevice,
   type CloudMember,
   renameBusinessMember,
@@ -65,6 +66,22 @@ type UserRow = {
   id: string;
   name: string;
   role: "owner" | "manager" | "cashier";
+};
+type SaleEditLine = {
+  name: string;
+  price: string;
+  qty: string;
+  original: unknown;
+};
+type SaleEditDraft = {
+  lines: SaleEditLine[];
+  deliveryType: "pickup" | "delivery";
+  customerName: string;
+  deliveryAddress: string;
+  shippingFee: string;
+  paymentStatus: "paid" | "pay_on_delivery";
+  paymentMethod: string;
+  received: string;
 };
 const starterBusiness: Business = {
   id: "biz-chan",
@@ -98,9 +115,14 @@ export default function Home({
   const [extras, setExtras] = useState<{ name: string; price: number }[]>([]);
   const [note, setNote] = useState("");
   const [pay, setPay] = useState("Efectivo");
+  const [paymentStatus, setPaymentStatus] = useState<"paid" | "pay_on_delivery">("paid");
   const [received, setReceived] = useState(0);
+  const [deliveryType, setDeliveryType] = useState<"pickup" | "delivery">("pickup");
   const [shippingFee, setShippingFee] = useState(0);
+  const [customerName, setCustomerName] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [editingSale, setEditingSale] = useState<Sale | null>(null);
+  const [saleDraft, setSaleDraft] = useState<SaleEditDraft | null>(null);
   const [toast, setToast] = useState("");
   const [bizForm, setBizForm] = useState<Business>(starterBusiness);
   const [prodForm, setProdForm] = useState({
@@ -219,6 +241,24 @@ export default function Home({
       !s.voidedAt &&
       new Date(s.createdAt).toDateString() === new Date().toDateString()
   );
+  const collectedToday = daySales
+    .filter(s => s.paymentStatus !== "pay_on_delivery")
+    .reduce((sum, sale) => sum + sale.total, 0);
+  const saleDraftSubtotal = saleDraft?.lines.reduce((sum, line) => {
+    const original = line.original as any;
+    const extras = Array.isArray(original?.extras)
+      ? original.extras.reduce(
+          (amount: number, extra: any) => amount + (Number(extra?.price) || 0),
+          0
+        )
+      : 0;
+    return sum + ((Number(line.price) || 0) + extras) * (Number(line.qty) || 0);
+  }, 0) ?? 0;
+  const saleDraftTotal =
+    saleDraftSubtotal +
+    (saleDraft?.deliveryType === "delivery"
+      ? Number(saleDraft.shippingFee) || 0
+      : 0);
 
   useEffect(() => {
     const init = async () => {
@@ -331,11 +371,35 @@ export default function Home({
   const activeAccess = cloudIdentity?.access.find(
     entry => entry.businessId === activeBizId
   );
+  const canManageSales =
+    !cloudIdentity ||
+    (deviceAuthorized &&
+      ["owner", "manager", "cashier"].includes(activeAccess?.role ?? ""));
   const canManageBusiness =
     !cloudIdentity ||
     activeAccess?.role === "owner" ||
     activeAccess?.role === "manager";
   const canCreateSale = !cloudIdentity || deviceAuthorized;
+
+  useEffect(() => {
+    if (!cloudIdentity || !activeBizId) return;
+    let running = false;
+    const retryQueue = async () => {
+      if (!navigator.onLine || running) return;
+      running = true;
+      try {
+        await syncPendingMetadata(allowedBizIds);
+        await syncPendingSales(cloudIdentity.userId, allowedBizIds);
+      } catch (error) {
+        console.error("No se pudo reintentar la cola offline", error);
+      } finally {
+        running = false;
+      }
+    };
+    window.addEventListener("online", retryQueue);
+    void retryQueue();
+    return () => window.removeEventListener("online", retryQueue);
+  }, [cloudIdentity?.userId, activeBizId]);
   const openCustomize = (product: LocalProduct) => {
     setSelected(product);
     setQty(1);
@@ -357,12 +421,20 @@ export default function Home({
       );
       return;
     }
-    if (pay === "Efectivo" && received < total) {
-      announce("El efectivo recibido no cubre el total");
+    if (deliveryType === "delivery" && !customerName.trim()) {
+      announce("Escribe el nombre del cliente para la entrega a domicilio");
       return;
     }
-    if (shippingFee > 0 && !deliveryAddress.trim()) {
+    if (deliveryType === "delivery" && !deliveryAddress.trim()) {
       announce("Escribe la dirección de entrega antes de cerrar la venta");
+      return;
+    }
+    if (paymentStatus === "pay_on_delivery" && deliveryType !== "delivery") {
+      announce("El pago al entregar sólo se puede usar en pedidos a domicilio");
+      return;
+    }
+    if (paymentStatus === "paid" && pay === "Efectivo" && received < total) {
+      announce("El efectivo recibido no cubre el total");
       return;
     }
     const ticketWindow = window.open(
@@ -385,22 +457,39 @@ export default function Home({
       createdAt,
       items: cart.map(x => ({ ...x })),
       total,
-      shippingFee,
-      deliveryAddress: shippingFee > 0 ? deliveryAddress.trim() : "",
-      paymentMethod: pay,
-      received: pay === "Efectivo" ? received : total,
-      change: pay === "Efectivo" ? Math.max(0, received - total) : 0,
+      shippingFee: deliveryType === "delivery" ? shippingFee : 0,
+      deliveryType,
+      customerName: deliveryType === "delivery" ? customerName.trim() : "",
+      deliveryAddress: deliveryType === "delivery" ? deliveryAddress.trim() : "",
+      paymentStatus,
+      paidAt: paymentStatus === "paid" ? createdAt : null,
+      paymentMethod:
+        paymentStatus === "pay_on_delivery" ? "Pago al entregar" : pay,
+      received:
+        paymentStatus === "pay_on_delivery"
+          ? 0
+          : pay === "Efectivo"
+            ? received
+            : total,
+      change:
+        paymentStatus === "paid" && pay === "Efectivo"
+          ? Math.max(0, received - total)
+          : 0,
       cashierId: actorId,
       cashierName: actorName,
       deviceId: localStorage.getItem("antojitos-device-id") || "device-local",
-      syncStatus: "pending",
+      syncStatus: cloudIdentity ? "pending" : "synced",
     };
     await db.sales.add(sale);
     setCart([]);
     setModal(null);
     setReceived(0);
     setShippingFee(0);
+    setDeliveryType("pickup");
+    setCustomerName("");
     setDeliveryAddress("");
+    setPaymentStatus("paid");
+    setPay("Efectivo");
     announce("Venta guardada localmente; sincronizando si hay conexión");
     if (ticketWindow) printSale(sale, ticketWindow);
     else
@@ -413,6 +502,242 @@ export default function Home({
           if (synced) announce("Venta sincronizada con Supabase");
         }
       );
+  };
+  const beginSaleEdit = (sale: Sale) => {
+    if (!canManageSales || sale.voidedAt) return;
+    setEditingSale(sale);
+    setSaleDraft({
+      lines: (sale.items as any[]).map(raw => ({
+        name: String(raw?.product?.name ?? "Producto"),
+        price: String(Number(raw?.product?.price) || 0),
+        qty: String(Number(raw?.qty) || 1),
+        original: raw,
+      })),
+      deliveryType: sale.deliveryType ?? "pickup",
+      customerName: sale.customerName ?? "",
+      deliveryAddress: sale.deliveryAddress ?? "",
+      shippingFee: String(sale.shippingFee ?? 0),
+      paymentStatus: sale.paymentStatus ?? "paid",
+      paymentMethod: sale.paymentMethod,
+      received: String(sale.received ?? 0),
+    });
+  };
+  const persistSaleChange = async (sale: Sale) => {
+    await db.sales.put(sale);
+    if (cloudIdentity && navigator.onLine) {
+      const result = await syncPendingSales(cloudIdentity.userId, allowedBizIds);
+      if (result.failed)
+        announce("Cambio guardado localmente; revisa su estado de sincronización");
+      else announce("Cambio de venta sincronizado");
+    } else if (cloudIdentity) {
+      announce("Cambio guardado en este equipo; pendiente de conexión");
+    } else announce("Cambio guardado en este equipo");
+  };
+  const saveSaleChanges = async () => {
+    if (!editingSale || !saleDraft || !canManageSales) return;
+    const validLines = saleDraft.lines.every(
+      line =>
+        line.name.trim() &&
+        Number.isFinite(Number(line.price)) &&
+        Number(line.price) >= 0 &&
+        Number.isInteger(Number(line.qty)) &&
+        Number(line.qty) > 0
+    );
+    if (!saleDraft.lines.length || !validLines) {
+      announce("Cada artículo necesita nombre, precio válido y cantidad entera mayor a cero");
+      return;
+    }
+    const items = saleDraft.lines.map(line => {
+      const original =
+        line.original && typeof line.original === "object"
+          ? (line.original as Record<string, any>)
+          : {};
+      const product =
+        original.product && typeof original.product === "object"
+          ? original.product
+          : {};
+      return {
+        ...original,
+        product: {
+          ...product,
+          name: line.name.trim(),
+          price: Number(line.price),
+        },
+        qty: Number(line.qty),
+      };
+    });
+    const itemSubtotal = items.reduce((sum, raw: any) => {
+      const extrasTotal = Array.isArray(raw.extras)
+        ? raw.extras.reduce((value: number, extra: any) => value + (Number(extra.price) || 0), 0)
+        : 0;
+      return sum + ((Number(raw.product?.price) || 0) + extrasTotal) * (Number(raw.qty) || 0);
+    }, 0);
+    const shippingFee =
+      saleDraft.deliveryType === "delivery" ? Number(saleDraft.shippingFee) : 0;
+    const allowedShippingFees = [0, 10, 15, 20, 25, 30, 35];
+    const total = Math.round((itemSubtotal + shippingFee) * 100) / 100;
+    if (!allowedShippingFees.includes(shippingFee)) {
+      announce("El cargo de envío debe ser gratis o uno de los montos autorizados");
+      return;
+    }
+    if (
+      saleDraft.deliveryType === "delivery" &&
+      (!saleDraft.customerName.trim() || !saleDraft.deliveryAddress.trim())
+    ) {
+      announce("El domicilio requiere nombre de cliente y dirección");
+      return;
+    }
+    if (
+      saleDraft.paymentStatus === "pay_on_delivery" &&
+      saleDraft.deliveryType !== "delivery"
+    ) {
+      announce("El pago al entregar sólo aplica a pedidos a domicilio");
+      return;
+    }
+    const paymentMethod =
+      saleDraft.paymentStatus === "pay_on_delivery"
+        ? "Pago al entregar"
+        : saleDraft.paymentMethod;
+    if (
+      saleDraft.paymentStatus === "paid" &&
+      !["Efectivo", "Tarjeta", "Transferencia"].includes(paymentMethod)
+    ) {
+      announce("Elige un método de pago válido");
+      return;
+    }
+    const received =
+      saleDraft.paymentStatus === "pay_on_delivery"
+        ? 0
+        : paymentMethod === "Efectivo"
+          ? Number(saleDraft.received)
+          : total;
+    if (
+      saleDraft.paymentStatus === "paid" &&
+      paymentMethod === "Efectivo" &&
+      (!Number.isFinite(received) || received < total)
+    ) {
+      announce("El efectivo recibido no puede ser menor que el total");
+      return;
+    }
+    const updated: Sale = {
+      ...editingSale,
+      items,
+      total,
+      deliveryType: saleDraft.deliveryType,
+      customerName:
+        saleDraft.deliveryType === "delivery" ? saleDraft.customerName.trim() : "",
+      deliveryAddress:
+        saleDraft.deliveryType === "delivery" ? saleDraft.deliveryAddress.trim() : "",
+      shippingFee,
+      paymentStatus: saleDraft.paymentStatus,
+      paidAt:
+        saleDraft.paymentStatus === "paid"
+          ? editingSale.paymentStatus === "paid"
+            ? editingSale.paidAt ?? editingSale.createdAt
+            : new Date().toISOString()
+          : null,
+      paymentMethod,
+      received,
+      change: paymentMethod === "Efectivo" ? Math.max(0, received - total) : 0,
+      updatedAt: new Date().toISOString(),
+      syncStatus: cloudIdentity ? "pending" : "synced",
+      syncError: undefined,
+    };
+    try {
+      await persistSaleChange(updated);
+      setEditingSale(null);
+      setSaleDraft(null);
+    } catch (error) {
+      announce(error instanceof Error ? error.message : "No se pudo guardar la edición");
+    }
+  };
+  const voidSale = async (sale: Sale) => {
+    if (!canManageSales || sale.voidedAt) return;
+    const reason = window.prompt(`Motivo para anular la venta ${sale.folio}:`);
+    if (reason === null) return;
+    if (!reason.trim()) {
+      announce("Escribe el motivo; la venta no se anuló");
+      return;
+    }
+    if (!window.confirm(`¿Anular la venta ${sale.folio}? Se conservará en el historial con el motivo.`))
+      return;
+    const voidedAt = new Date().toISOString();
+    try {
+      await persistSaleChange({
+        ...sale,
+        voidedAt,
+        voidedBy: cloudIdentity?.userId ?? cashier.id,
+        voidReason: reason.trim(),
+        updatedAt: voidedAt,
+        syncStatus: cloudIdentity ? "pending" : "synced",
+        syncError: undefined,
+      });
+    } catch (error) {
+      announce(error instanceof Error ? error.message : "No se pudo anular la venta");
+    }
+  };
+  const markSalePaid = async (sale: Sale) => {
+    if (!canManageSales || sale.voidedAt || sale.paymentStatus !== "pay_on_delivery") return;
+    const method = window.prompt(
+      "Método de pago recibido: Efectivo, Tarjeta o Transferencia",
+      "Efectivo"
+    );
+    if (method === null) return;
+    const normalizedMethod = ["Efectivo", "Tarjeta", "Transferencia"].find(
+      value => value.toLowerCase() === method.trim().toLowerCase()
+    );
+    if (!normalizedMethod) {
+      announce("Método no válido; usa Efectivo, Tarjeta o Transferencia");
+      return;
+    }
+    const received =
+      normalizedMethod === "Efectivo"
+        ? Number(window.prompt("Efectivo recibido", String(sale.total)))
+        : sale.total;
+    if (!Number.isFinite(received) || received < sale.total) {
+      announce("El efectivo recibido debe cubrir el total");
+      return;
+    }
+    try {
+      await persistSaleChange({
+        ...sale,
+        paymentStatus: "paid",
+        paidAt: new Date().toISOString(),
+        paymentMethod: normalizedMethod,
+        received,
+        change: normalizedMethod === "Efectivo" ? received - sale.total : 0,
+        updatedAt: new Date().toISOString(),
+        syncStatus: cloudIdentity ? "pending" : "synced",
+        syncError: undefined,
+      });
+    } catch (error) {
+      announce(error instanceof Error ? error.message : "No se pudo actualizar el pago");
+    }
+  };
+  const handleSaleConflict = async (
+    sale: Sale,
+    choice: "remote" | "local"
+  ) => {
+    if (!canManageSales || !cloudIdentity || !navigator.onLine) return;
+    if (
+      choice === "local" &&
+      !window.confirm(
+        `Aplicar los cambios locales de ${sale.folio} sobre la versión actual de la nube? La identidad original se conserva y se registrará una nueva edición.`
+      )
+    )
+      return;
+    try {
+      await resolveSaleConflict(sale.id, choice);
+      if (choice === "local")
+        await syncPendingSales(cloudIdentity.userId, allowedBizIds);
+      announce(
+        choice === "local"
+          ? "Versión local aplicada; revisa el estado de sincronización"
+          : "Se descartaron los cambios locales y se restauró la versión de la nube"
+      );
+    } catch (error) {
+      announce(error instanceof Error ? error.message : "No se pudo resolver el conflicto");
+    }
   };
   const printSale = (
     sale: Sale,
@@ -437,14 +762,19 @@ export default function Home({
     style.textContent = `body{font:12px/1.35 monospace;padding:8px}.ticket{max-width:300px;margin:0 auto 18px;padding-bottom:12px;overflow-wrap:anywhere;border-bottom:2px dashed #777}.ticket h2,.ticket>p:first-of-type,.copy-label{text-align:center}.copy-label{font-size:15px;font-weight:bold;border:1px solid #111;padding:4px;margin:8px 0}.ticket p{margin:4px 0}.line{display:flex;justify-content:space-between;gap:6px}.line b{white-space:nowrap}.item-line{font-weight:bold}.item-detail{display:block;margin:2px 0 2px 12px}hr{border:0;border-top:1px dashed #888;margin:9px 0}@media print{@page{size:${paperWidth} auto;margin:0}body{width:${paperWidth};margin:0;padding:2mm;box-sizing:border-box}.ticket{width:${printableWidth};max-width:none;margin:0 auto 4mm;padding-bottom:3mm;overflow-wrap:anywhere}}`;
     doc.head.replaceChildren(style);
     const saleShipping = Number(sale.shippingFee) || 0;
+    const isDelivery =
+      sale.deliveryType === "delivery" ||
+      saleShipping > 0 ||
+      Boolean(sale.deliveryAddress?.trim());
+    const isPaid = sale.paymentStatus !== "pay_on_delivery";
     const copyLabels =
       ticketBusiness.ticketCopies === 1
         ? [
-            saleShipping > 0
-              ? "COCINA / CLIENTE / REPARTIDOR"
+            isDelivery
+              ? "COCINA / CLIENTE"
               : "COCINA / CLIENTE",
           ]
-        : ["COCINA", saleShipping > 0 ? "CLIENTE / REPARTIDOR" : "CLIENTE"];
+        : ["COCINA", "CLIENTE"];
     const buildTicket = (copyLabel: string) => {
       const article = doc.createElement("article");
       article.className = "ticket";
@@ -474,6 +804,11 @@ export default function Home({
       article.appendChild(doc.createElement("hr"));
       addText("b", `Ticket ${sale.folio}`);
       addText("p", new Date(sale.createdAt).toLocaleString("es-MX"));
+      if (isDelivery) {
+        addText("p", "ENTREGA A DOMICILIO");
+        if (sale.customerName?.trim())
+          addText("p", `Cliente: ${sale.customerName.trim()}`);
+      } else addText("p", "RECOGER EN LOCAL");
       sale.items.forEach((raw: any) => {
         const item = raw as any;
         const qty = Number(item.qty) || 0;
@@ -519,14 +854,19 @@ export default function Home({
           );
       });
       article.appendChild(doc.createElement("hr"));
-      if (saleShipping > 0)
+      if (isDelivery)
         addAmountLine("Subtotal", sale.total - saleShipping);
-      if (sale.deliveryAddress?.trim())
+      if (isDelivery && sale.deliveryAddress?.trim())
         addText("p", `Dirección de entrega: ${sale.deliveryAddress.trim()}`);
-      if (saleShipping > 0) addAmountLine("Envío", saleShipping);
+      if (isDelivery) addAmountLine("Envío", saleShipping);
       addAmountLine("TOTAL", sale.total);
-      addText("p", `Pago: ${sale.paymentMethod}`);
-      if (sale.paymentMethod.toLowerCase() === "efectivo") {
+      addText(
+        "p",
+        isPaid
+          ? `PAGADO · ${sale.paymentMethod}`
+          : "PENDIENTE · PAGO AL ENTREGAR"
+      );
+      if (isPaid && sale.paymentMethod.toLowerCase() === "efectivo") {
         addAmountLine("Recibido", sale.received);
         addAmountLine("Cambio", sale.change);
       }
@@ -824,27 +1164,19 @@ ${credentials}`;
     }
   };
   const connectPrinter = async () => {
-    const nav = navigator as any;
-    if (!nav.bluetooth) {
+    const agent = navigator.userAgent;
+    if (/Android/i.test(agent))
       announce(
-        "Web Bluetooth no está disponible aquí; puedes imprimir con el navegador"
+        "Redlemon 84530: empareja Printer001 en Bluetooth, activa ESCPrint Service en Impresión de Android y selecciónalo en el diálogo al imprimir. La PWA no puede hacer SPP directo."
       );
-      return;
-    }
-    try {
-      const device = await nav.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: ["000018f0-0000-1000-8000-00805f9b34fb"],
-      });
-      const name = device.name || "Impresora Bluetooth";
-      setPrinterName(name);
-      localStorage.setItem("antojitos-printer", name);
+    else if (/Windows/i.test(agent))
       announce(
-        `Dispositivo detectado: ${name}. El envío directo depende del protocolo BLE de la impresora.`
+        "Redlemon 84530 en Windows: empareja Printer001 (PIN 0000), instala el controlador POS80 y selecciona su impresora en el diálogo de Windows."
       );
-    } catch {
-      announce("No se conectó una impresora Bluetooth");
-    }
+    else
+      announce(
+        "La PWA usa el diálogo de impresión del sistema; impresoras Bluetooth requieren un servicio o controlador compatible instalado en el dispositivo."
+      );
   };
   const exportBackup = async () => {
     const payload = {
@@ -1085,6 +1417,11 @@ ${credentials}`;
             setCart={setCart}
             checkout={() => {
               setShippingFee(0);
+              setDeliveryType("pickup");
+              setCustomerName("");
+              setDeliveryAddress("");
+              setPaymentStatus("paid");
+              setPay("Efectivo");
               setReceived(subtotal);
               setModal("checkout");
             }}
@@ -1112,9 +1449,14 @@ ${credentials}`;
               total={subtotal}
               setCart={setCart}
               checkout={() => {
-                setDrawer(false);
-                setShippingFee(0);
-                setReceived(subtotal);
+              setDrawer(false);
+              setShippingFee(0);
+              setDeliveryType("pickup");
+              setCustomerName("");
+              setDeliveryAddress("");
+              setPaymentStatus("paid");
+              setPay("Efectivo");
+              setReceived(subtotal);
                 setModal("checkout");
               }}
               clear={() => setCart([])}
@@ -1265,71 +1607,129 @@ ${credentials}`;
               </button>
             </div>
             <section className="option-group">
-              <h3>¿Es entrega a domicilio?</h3>
+              <h3>Tipo de entrega</h3>
               <p className="checkout-help">
-                Elige “Sin envío” o un monto de envío. Al elegir un monto,
-                aparecerá abajo el campo para escribir la dirección.
+                El modo de entrega es independiente del cargo. Puedes registrar domicilio con envío gratuito.
               </p>
               <div className="option-list">
                 <button
-                  className={shippingFee === 0 ? "option selected" : "option"}
+                  className={deliveryType === "pickup" ? "option selected" : "option"}
                   onClick={() => {
+                    setDeliveryType("pickup");
                     setShippingFee(0);
-                    if (pay === "Efectivo" && received === total)
+                    setCustomerName("");
+                    setDeliveryAddress("");
+                    if (paymentStatus === "pay_on_delivery") {
+                      setPaymentStatus("paid");
+                      setPay("Efectivo");
                       setReceived(subtotal);
+                    }
                   }}
                 >
-                  Sin envío
+                  Recoger en local
                 </button>
-                {[10, 15, 20, 25, 30, 35].map(amount => (
-                  <button
-                    className={
-                      shippingFee === amount ? "option selected" : "option"
-                    }
-                    key={amount}
-                    onClick={() => {
-                      setShippingFee(amount);
-                      if (pay === "Efectivo" && received === total)
-                        setReceived(subtotal + amount);
-                    }}
-                  >
-                    ${amount}
-                  </button>
-                ))}
+                <button
+                  className={deliveryType === "delivery" ? "option selected" : "option"}
+                  onClick={() => setDeliveryType("delivery")}
+                >
+                  Entrega a domicilio
+                </button>
               </div>
             </section>
-            {shippingFee > 0 && (
-              <label className="field-label delivery-address-field">
-                Dirección de entrega
-                <textarea
-                  required
-                  value={deliveryAddress}
-                  onChange={e => setDeliveryAddress(e.target.value)}
-                  placeholder="Calle, número, colonia y referencias"
-                  rows={3}
-                />
-              </label>
+            {deliveryType === "delivery" && (
+              <>
+                <section className="option-group">
+                  <h3>Cargo de envío</h3>
+                  <div className="option-list">
+                    {[0, 10, 15, 20, 25, 30, 35].map(amount => (
+                      <button
+                        className={shippingFee === amount ? "option selected" : "option"}
+                        key={amount}
+                        onClick={() => {
+                          setShippingFee(amount);
+                          if (paymentStatus === "paid" && pay === "Efectivo" && received === total)
+                            setReceived(subtotal + amount);
+                        }}
+                      >
+                        {amount === 0 ? "Gratis" : `$${amount}`}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+                <label className="field-label delivery-address-field">
+                  Nombre del cliente
+                  <input
+                    required
+                    maxLength={100}
+                    value={customerName}
+                    onChange={e => setCustomerName(e.target.value)}
+                    placeholder="Nombre para identificar el pedido"
+                  />
+                </label>
+                <label className="field-label delivery-address-field">
+                  Dirección de entrega
+                  <textarea
+                    required
+                    value={deliveryAddress}
+                    onChange={e => setDeliveryAddress(e.target.value)}
+                    placeholder="Calle, número, colonia y referencias"
+                    rows={3}
+                  />
+                </label>
+              </>
             )}
             <div className="total-banner">
               <span>
-                {shippingFee > 0
+                {deliveryType === "delivery"
                   ? `Subtotal ${formatMoney(subtotal)} + envío ${formatMoney(shippingFee)}`
                   : "Total a cobrar"}
               </span>
               <strong>{formatMoney(total)}</strong>
             </div>
-            <div className="pay-methods">
-              {["Efectivo", "Tarjeta", "Transferencia"].map(m => (
+            <section className="option-group">
+              <h3>Estado del pago</h3>
+              <div className="option-list">
                 <button
-                  key={m}
-                  className={pay === m ? "pay-choice chosen" : "pay-choice"}
-                  onClick={() => setPay(m)}
+                  className={paymentStatus === "paid" ? "option selected" : "option"}
+                  onClick={() => {
+                    setPaymentStatus("paid");
+                    if (pay === "Pago al entregar") setPay("Efectivo");
+                    setReceived(total);
+                  }}
                 >
-                  {m === "Efectivo" ? "💵" : m === "Tarjeta" ? "💳" : "📱"} {m}
+                  Pagado ahora
                 </button>
-              ))}
-            </div>
-            {pay === "Efectivo" && (
+                {deliveryType === "delivery" && (
+                  <button
+                    className={paymentStatus === "pay_on_delivery" ? "option selected" : "option"}
+                    onClick={() => {
+                      setPaymentStatus("pay_on_delivery");
+                      setPay("Pago al entregar");
+                      setReceived(0);
+                    }}
+                  >
+                    Pago al entregar
+                  </button>
+                )}
+              </div>
+            </section>
+            {paymentStatus === "paid" && (
+              <div className="pay-methods">
+                {["Efectivo", "Tarjeta", "Transferencia"].map(m => (
+                  <button
+                    key={m}
+                    className={pay === m ? "pay-choice chosen" : "pay-choice"}
+                    onClick={() => {
+                      setPay(m);
+                      if (m !== "Efectivo") setReceived(total);
+                    }}
+                  >
+                    {m === "Efectivo" ? "💵" : m === "Tarjeta" ? "💳" : "📱"} {m}
+                  </button>
+                ))}
+              </div>
+            )}
+            {paymentStatus === "paid" && pay === "Efectivo" && (
               <div className="cash-fields">
                 <label className="field-label">
                   Efectivo recibido
@@ -1369,7 +1769,7 @@ ${credentials}`;
                 className="primary-btn grow"
                 onClick={() => void completeSale()}
               >
-                <Check size={18} /> Guardar venta
+                <Check size={18} /> {paymentStatus === "paid" ? "Cobrar y guardar" : "Guardar pendiente"}
               </button>
             </div>
             <p className="offline-note">
@@ -1396,19 +1796,17 @@ ${credentials}`;
             </div>
             <div className="summary-stats">
               <div>
-                <small>Vendido hoy</small>
-                <strong>
-                  {formatMoney(daySales.reduce((a, s) => a + s.total, 0))}
-                </strong>
+                <small>Cobrado hoy</small>
+                <strong>{formatMoney(collectedToday)}</strong>
               </div>
               <div>
-                <small>Órdenes</small>
+                <small>Órdenes activas</small>
                 <strong>{daySales.length}</strong>
               </div>
               <div>
-                <small>Pendientes</small>
+                <small>Pago al entregar</small>
                 <strong>
-                  {(sales || []).filter(s => s.syncStatus === "pending").length}
+                  {daySales.filter(s => s.paymentStatus === "pay_on_delivery").length}
                 </strong>
               </div>
             </div>
@@ -1425,11 +1823,28 @@ ${credentials}`;
                       <strong>#{s.folio}</strong>
                       <small>
                         {new Date(s.createdAt).toLocaleString("es-MX")} ·{" "}
-                        {s.cashierName} · {s.paymentMethod}
+                        {s.cashierName} · {s.deliveryType === "delivery" ? `Domicilio${s.customerName ? ` · ${s.customerName}` : ""}` : "Recoger"}
                       </small>
+                      <small>
+                        {s.paymentStatus === "pay_on_delivery"
+                          ? "PENDIENTE DE PAGO · Pago al entregar"
+                          : `PAGADA · ${s.paymentMethod}`}
+                        {!cloudIdentity
+                          ? " · Sólo en este equipo"
+                          : s.syncStatus === "pending"
+                            ? " · Sincronización pendiente"
+                            : s.syncStatus === "failed"
+                              ? " · Error de sincronización"
+                              : s.syncStatus === "conflict"
+                                ? " · Conflicto: requiere revisión"
+                                : " · Sincronizada"}
+                      </small>
+                      {s.syncError && s.syncStatus !== "synced" && (
+                        <small>{s.syncError}</small>
+                      )}
                       {s.voidedAt && (
                         <small style={{ color: "#b91c1c" }}>
-                          CANCELADA · {s.voidReason || "Sin motivo"}
+                          ANULADA · {s.voidReason || "Sin motivo"} · {s.voidedBy || "autor no disponible"} · {new Date(s.voidedAt).toLocaleString("es-MX")}
                         </small>
                       )}
                     </div>
@@ -1441,14 +1856,51 @@ ${credentials}`;
                     >
                       {formatMoney(s.total)}
                     </b>
-                    {!s.voidedAt && (
-                      <button
-                        className="icon-btn small"
-                        onClick={() => printSale(s)}
-                        title="Imprimir ticket"
-                      >
-                        <Printer size={17} />
-                      </button>
+                    <div className="sale-actions">
+                      {!s.voidedAt && (
+                        <>
+                          <button
+                            className="icon-btn small"
+                            onClick={() => printSale(s)}
+                            title="Reimprimir ticket"
+                          >
+                            <Printer size={17} />
+                          </button>
+                          {canManageSales && (
+                            <>
+                              <button className="text-button" onClick={() => beginSaleEdit(s)}>
+                                Editar
+                              </button>
+                              {s.paymentStatus === "pay_on_delivery" && (
+                                <button className="text-button" onClick={() => void markSalePaid(s)}>
+                                  Marcar pagada
+                                </button>
+                              )}
+                              <button className="text-button" onClick={() => void voidSale(s)}>
+                                Anular
+                              </button>
+                            </>
+                          )}
+                        </>
+                      )}
+                    </div>
+                    {s.syncStatus === "conflict" && cloudIdentity && canManageSales && (
+                      <div className="sale-actions">
+                        <button
+                          className="text-button"
+                          disabled={!navigator.onLine}
+                          onClick={() => void handleSaleConflict(s, "remote")}
+                        >
+                          Usar versión de nube
+                        </button>
+                        <button
+                          className="text-button"
+                          disabled={!navigator.onLine}
+                          onClick={() => void handleSaleConflict(s, "local")}
+                        >
+                          Aplicar cambios locales…
+                        </button>
+                      </div>
                     )}
                   </div>
                 ))
@@ -1466,6 +1918,349 @@ ${credentials}`;
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {editingSale && saleDraft && (
+        <div
+          className="modal-backdrop"
+          style={{ zIndex: 50 }}
+          onClick={() => {
+            setEditingSale(null);
+            setSaleDraft(null);
+          }}
+        >
+          <section
+            className="dialog wide-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sale-edit-title"
+            onClick={event => event.stopPropagation()}
+          >
+            <div className="dialog-head">
+              <div>
+                <small>CAMBIO AUDITADO · IDENTIDAD ORIGINAL INTACTA</small>
+                <h2 id="sale-edit-title">Editar venta #{editingSale.folio}</h2>
+              </div>
+              <button
+                className="icon-btn"
+                onClick={() => {
+                  setEditingSale(null);
+                  setSaleDraft(null);
+                }}
+                aria-label="Cerrar edición"
+              >
+                <X />
+              </button>
+            </div>
+            <div className="dialog-body">
+              <p className="checkout-help">
+                Folio, fecha de venta, cajero original y dispositivo se conservan. La edición se guarda primero en este equipo.
+              </p>
+              <h3>Artículos</h3>
+              {saleDraft.lines.map((line, index) => {
+                const original = line.original as any;
+                const preserved = [
+                  original?.variant ? `Opción: ${original.variant}` : "",
+                  Array.isArray(original?.extras) && original.extras.length
+                    ? `Extras: ${original.extras.map((extra: any) => extra.name).join(", ")}`
+                    : "",
+                  Array.isArray(original?.removed) && original.removed.length
+                    ? `Sin: ${original.removed.join(", ")}`
+                    : "",
+                  original?.note ? `Nota: ${original.note}` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <div className="sale-row" key={index}>
+                    <label className="field-label">
+                      Producto
+                      <input
+                        required
+                        value={line.name}
+                        onChange={event =>
+                          setSaleDraft(current =>
+                            current
+                              ? {
+                                  ...current,
+                                  lines: current.lines.map((entry, entryIndex) =>
+                                    entryIndex === index
+                                      ? { ...entry, name: event.target.value }
+                                      : entry
+                                  ),
+                                }
+                              : current
+                          )
+                        }
+                      />
+                    </label>
+                    <label className="field-label">
+                      Precio base
+                      <input
+                        required
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={line.price}
+                        onChange={event =>
+                          setSaleDraft(current =>
+                            current
+                              ? {
+                                  ...current,
+                                  lines: current.lines.map((entry, entryIndex) =>
+                                    entryIndex === index
+                                      ? { ...entry, price: event.target.value }
+                                      : entry
+                                  ),
+                                }
+                              : current
+                          )
+                        }
+                      />
+                    </label>
+                    <label className="field-label">
+                      Cantidad
+                      <input
+                        required
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={line.qty}
+                        onChange={event =>
+                          setSaleDraft(current =>
+                            current
+                              ? {
+                                  ...current,
+                                  lines: current.lines.map((entry, entryIndex) =>
+                                    entryIndex === index
+                                      ? { ...entry, qty: event.target.value }
+                                      : entry
+                                  ),
+                                }
+                              : current
+                          )
+                        }
+                      />
+                    </label>
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() =>
+                        setSaleDraft(current =>
+                          current
+                            ? {
+                                ...current,
+                                lines: current.lines.filter((_, i) => i !== index),
+                              }
+                            : current
+                        )
+                      }
+                    >
+                      Quitar
+                    </button>
+                    {preserved && <small>{preserved} (se conserva)</small>}
+                  </div>
+                );
+              })}
+              <button
+                className="secondary-btn"
+                type="button"
+                onClick={() =>
+                  setSaleDraft(current =>
+                    current
+                      ? {
+                          ...current,
+                          lines: [
+                            ...current.lines,
+                            {
+                              name: "",
+                              price: "0",
+                              qty: "1",
+                              original: { product: {}, extras: [], removed: [], note: "" },
+                            },
+                          ],
+                        }
+                      : current
+                  )
+                }
+              >
+                <Plus size={16} /> Agregar artículo
+              </button>
+              <div className="form-grid">
+                <label className="field-label">
+                  Tipo de entrega
+                  <select
+                    value={saleDraft.deliveryType}
+                    onChange={event => {
+                      const next = event.target.value as "pickup" | "delivery";
+                      setSaleDraft(current =>
+                        current
+                          ? {
+                              ...current,
+                              deliveryType: next,
+                              ...(next === "pickup"
+                                ? {
+                                    customerName: "",
+                                    deliveryAddress: "",
+                                    shippingFee: "0",
+                                    paymentStatus: "paid" as const,
+                                    paymentMethod:
+                                      current.paymentMethod === "Pago al entregar"
+                                        ? "Efectivo"
+                                        : current.paymentMethod,
+                                  }
+                                : {}),
+                            }
+                          : current
+                      );
+                    }}
+                  >
+                    <option value="pickup">Recoger en local</option>
+                    <option value="delivery">Entrega a domicilio</option>
+                  </select>
+                </label>
+                {saleDraft.deliveryType === "delivery" && (
+                  <label className="field-label">
+                    Cargo de envío
+                    <select
+                      value={saleDraft.shippingFee}
+                      onChange={event =>
+                        setSaleDraft(current =>
+                          current ? { ...current, shippingFee: event.target.value } : current
+                        )
+                      }
+                    >
+                      {[0, 10, 15, 20, 25, 30, 35].map(amount => (
+                        <option key={amount} value={amount}>
+                          {amount === 0 ? "Gratis" : formatMoney(amount)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {saleDraft.deliveryType === "delivery" && (
+                  <label className="field-label">
+                    Nombre del cliente
+                    <input
+                      required
+                      value={saleDraft.customerName}
+                      onChange={event =>
+                        setSaleDraft(current =>
+                          current ? { ...current, customerName: event.target.value } : current
+                        )
+                      }
+                    />
+                  </label>
+                )}
+                {saleDraft.deliveryType === "delivery" && (
+                  <label className="field-label">
+                    Dirección
+                    <textarea
+                      required
+                      value={saleDraft.deliveryAddress}
+                      onChange={event =>
+                        setSaleDraft(current =>
+                          current ? { ...current, deliveryAddress: event.target.value } : current
+                        )
+                      }
+                    />
+                  </label>
+                )}
+                <label className="field-label">
+                  Estado del pago
+                  <select
+                    value={saleDraft.paymentStatus}
+                    onChange={event => {
+                      const status = event.target.value as "paid" | "pay_on_delivery";
+                      setSaleDraft(current =>
+                        current
+                          ? {
+                              ...current,
+                              paymentStatus: status,
+                              paymentMethod:
+                                status === "pay_on_delivery"
+                                  ? "Pago al entregar"
+                                  : current.paymentMethod === "Pago al entregar"
+                                    ? "Efectivo"
+                                    : current.paymentMethod,
+                              received:
+                                status === "pay_on_delivery"
+                                  ? "0"
+                                  : String(saleDraftTotal),
+                            }
+                          : current
+                      );
+                    }}
+                  >
+                    <option value="paid">Pagada</option>
+                    {saleDraft.deliveryType === "delivery" && (
+                      <option value="pay_on_delivery">Pago al entregar</option>
+                    )}
+                  </select>
+                </label>
+                {saleDraft.paymentStatus === "paid" && (
+                  <label className="field-label">
+                    Método de pago
+                    <select
+                      value={saleDraft.paymentMethod}
+                      onChange={event =>
+                        setSaleDraft(current =>
+                          current
+                            ? {
+                                ...current,
+                                paymentMethod: event.target.value,
+                                received:
+                                  event.target.value === "Efectivo"
+                                    ? current.received
+                                    : String(saleDraftTotal),
+                              }
+                            : current
+                        )
+                      }
+                    >
+                      <option value="Efectivo">Efectivo</option>
+                      <option value="Tarjeta">Tarjeta</option>
+                      <option value="Transferencia">Transferencia</option>
+                    </select>
+                  </label>
+                )}
+                {saleDraft.paymentStatus === "paid" && saleDraft.paymentMethod === "Efectivo" && (
+                  <label className="field-label">
+                    Efectivo recibido
+                    <input
+                      type="number"
+                      min={saleDraftTotal}
+                      step="0.01"
+                      value={saleDraft.received}
+                      onChange={event =>
+                        setSaleDraft(current =>
+                          current ? { ...current, received: event.target.value } : current
+                        )
+                      }
+                    />
+                  </label>
+                )}
+              </div>
+              <div className="total-banner">
+                <span>Total actualizado</span>
+                <strong>{formatMoney(saleDraftTotal)}</strong>
+              </div>
+            </div>
+            <div className="dialog-foot">
+              <button
+                className="secondary-btn grow"
+                onClick={() => {
+                  setEditingSale(null);
+                  setSaleDraft(null);
+                }}
+              >
+                Descartar
+              </button>
+              <button className="primary-btn grow" onClick={() => void saveSaleChanges()}>
+                Guardar cambios
+              </button>
+            </div>
+          </section>
         </div>
       )}
       {modal === "admin" && (
@@ -2227,21 +3022,40 @@ ${credentials}`;
               {tab === "printer" && (
                 <>
                   <div className="notice-box">
-                    <b>Impresora configurada: {printerName || "Ninguna"}</b>
+                    <b>Impresión del sistema · {printerName || "Sin referencia guardada"}</b>
                     <p>
-                      La detección Bluetooth BLE funciona solo en navegadores
-                      compatibles; el envío directo exige que la impresora
-                      exponga un servicio/protocolo admitido. Safari/iPhone o
-                      Bluetooth clásico pueden requerir el diálogo de imprimir o
-                      la aplicación del fabricante.
+                      Esta PWA no puede hablar directamente con todos los protocolos Bluetooth. El manual del modelo 84530 documenta ESCPrint Service en Android y Bluetooth clásico SPP más controlador POS80/puerto COM en Windows. Al imprimir, el diálogo del sistema envía el ticket al servicio o controlador que esté instalado y seleccionado.
                     </p>
+                    <p>
+                      En Android, empareja <b>Printer001</b>, activa el servicio de impresión ESCPrint Service en los ajustes de Android y selecciónalo en el diálogo de impresión. En Windows, empareja Printer001 con PIN 0000, instala el controlador POS80 y usa su impresora/puerto COM.
+                    </p>
+                    <a
+                      className="text-button"
+                      href="https://www.redlemon.com.mx/pages/manual-84530-mini-impresora-bt"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Abrir manual oficial del modelo 84530
+                    </a>
                   </div>
                   <button
                     className="primary-btn"
                     onClick={() => void connectPrinter()}
                   >
-                    Buscar impresora BLE
+                    Ver instrucciones de configuración
                   </button>
+                  <label className="field-label">
+                    Nombre de referencia
+                    <input
+                      value={printerName}
+                      onChange={event => {
+                        setPrinterName(event.target.value);
+                        localStorage.setItem("antojitos-printer", event.target.value);
+                      }}
+                      placeholder="Ej. Printer001 / POS80"
+                    />
+                    <small>Este nombre se guarda localmente para referencia; la PWA no selecciona ni reconecta un dispositivo Bluetooth desde el navegador.</small>
+                  </label>
                   <button
                     className="secondary-btn"
                     onClick={() => {
@@ -2279,8 +3093,12 @@ ${credentials}`;
                         ],
                         total: 135,
                         shippingFee: 15,
+                        deliveryType: "delivery",
+                        customerName: "Cliente de prueba",
                         deliveryAddress:
                           "Calle y número de prueba, colonia Centro",
+                        paymentStatus: "paid",
+                        paidAt: new Date().toISOString(),
                         paymentMethod: "Prueba",
                         received: 135,
                         change: 0,

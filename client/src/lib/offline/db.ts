@@ -28,18 +28,24 @@ export type Sale = {
   total: number;
   shippingFee?: number;
   deliveryAddress?: string;
+  deliveryType: "pickup" | "delivery";
+  customerName: string;
+  paymentStatus: "paid" | "pay_on_delivery";
+  paidAt: string | null;
   paymentMethod: string;
   received: number;
   change: number;
   cashierId: string;
   cashierName: string;
   deviceId: string;
-  syncStatus: "pending" | "synced" | "failed";
+  syncStatus: "pending" | "synced" | "failed" | "conflict";
   syncedAt?: string;
   updatedAt?: string;
+  syncBaseUpdatedAt?: string;
   voidedAt?: string | null;
   voidedBy?: string | null;
   voidReason?: string | null;
+  syncError?: string;
 };
 
 class AntojitosDatabase extends Dexie {
@@ -74,6 +80,52 @@ class AntojitosDatabase extends Dexie {
           .toCollection()
           .modify((sale: Sale) => {
             sale.shippingFee ??= 0;
+          });
+      });
+    this.version(3)
+      .stores({
+        businesses: "id, name, createdAt",
+        products: "id, businessId, category, active, name",
+        sales:
+          "id, businessId, createdAt, folio, cashierId, deviceId, syncStatus",
+      })
+      .upgrade(async tx => {
+        await tx
+          .table("sales")
+          .toCollection()
+          .modify((sale: Sale) => {
+            sale.deliveryType ??=
+              (sale.shippingFee ?? 0) > 0 || Boolean(sale.deliveryAddress?.trim())
+                ? "delivery"
+                : "pickup";
+            sale.customerName ??= "";
+            sale.paymentStatus ??= "paid";
+            sale.paidAt ??= sale.paymentStatus === "paid" ? sale.createdAt : null;
+            sale.syncError ??= undefined;
+          });
+      });
+    this.version(4)
+      .stores({
+        businesses: "id, name, createdAt",
+        products: "id, businessId, category, active, name",
+        sales:
+          "id, businessId, createdAt, folio, cashierId, deviceId, syncStatus",
+      })
+      .upgrade(async tx => {
+        await tx
+          .table("sales")
+          .toCollection()
+          .modify((sale: Sale) => {
+            sale.syncBaseUpdatedAt ??=
+              sale.syncStatus === "synced" ? sale.updatedAt : undefined;
+            sale.deliveryType ??=
+              (sale.shippingFee ?? 0) > 0 || Boolean(sale.deliveryAddress?.trim())
+                ? "delivery"
+                : "pickup";
+            sale.customerName ??= "";
+            sale.paymentStatus ??= "paid";
+            sale.paidAt ??=
+              sale.paymentStatus === "paid" ? sale.createdAt : null;
           });
       });
   }
