@@ -434,73 +434,107 @@ export default function Home({
     doc.title = `Ticket ${sale.folio}`;
     const style = doc.createElement("style");
     const printableWidth = paperWidth === "58mm" ? "50mm" : "72mm";
-    style.textContent = `body{font:14px monospace;padding:8px}.ticket{max-width:300px;margin:0 auto 16px;overflow-wrap:anywhere}.ticket h2,.ticket p:first-of-type{text-align:center}span{float:right}hr{border:0;border-top:1px dashed #888;margin:12px 0}@media print{@page{size:${paperWidth} auto;margin:0}body{width:${paperWidth};margin:0;padding:2mm;box-sizing:border-box}.ticket{width:${printableWidth};max-width:none;margin:0 auto 16px;overflow-wrap:anywhere}}`;
+    style.textContent = `body{font:12px/1.35 monospace;padding:8px}.ticket{max-width:300px;margin:0 auto 18px;padding-bottom:12px;overflow-wrap:anywhere;border-bottom:2px dashed #777}.ticket h2,.ticket>p:first-of-type,.copy-label{text-align:center}.copy-label{font-size:15px;font-weight:bold;border:1px solid #111;padding:4px;margin:8px 0}.ticket p{margin:4px 0}.line{display:flex;justify-content:space-between;gap:6px}.line b{white-space:nowrap}.item-line{font-weight:bold}.item-detail{display:block;margin:2px 0 2px 12px}hr{border:0;border-top:1px dashed #888;margin:9px 0}@media print{@page{size:${paperWidth} auto;margin:0}body{width:${paperWidth};margin:0;padding:2mm;box-sizing:border-box}.ticket{width:${printableWidth};max-width:none;margin:0 auto 4mm;padding-bottom:3mm;overflow-wrap:anywhere}}`;
     doc.head.replaceChildren(style);
-    const article = doc.createElement("article");
-    article.className = "ticket";
-    const addText = (tag: string, text: string) => {
-      const node = doc.createElement(tag);
-      node.textContent = text;
-      article.appendChild(node);
-      return node;
-    };
-    addText("h2", ticketBusiness.name);
-    addText("p", ticketBusiness.subtitle);
-    if (ticketBusiness.phone?.trim())
-      addText("p", `Celular: ${ticketBusiness.phone.trim()}`);
-    article.appendChild(doc.createElement("hr"));
-    addText("b", `Ticket ${sale.folio}`);
-    addText("p", new Date(sale.createdAt).toLocaleString("es-MX"));
-    sale.items.forEach((raw: any) => {
-      const item = raw as any;
-      const qty = Number(item.qty) || 0;
-      const extras = Array.isArray(item.extras) ? item.extras : [];
-      const extrasTotal = extras.reduce(
-        (sum: number, extra: any) => sum + (Number(extra.price) || 0),
-        0
-      );
-      const customizations = [
-        item.variant ? `(${String(item.variant)})` : "",
-        Array.isArray(item.removed) && item.removed.length
-          ? `— sin ${item.removed.map(String).join(", ")}`
-          : "",
-      ]
-        .filter(Boolean)
-        .join(" ");
-      const line = doc.createElement("p");
-      line.appendChild(
-        doc.createTextNode(
-          `${qty} × ${String(item.product?.name ?? "Producto")} ${customizations}`
-        )
-      );
-      const amount = doc.createElement("span");
-      amount.textContent = formatMoney(
-        ((Number(item.product?.price) || 0) + extrasTotal) * qty
-      );
-      line.appendChild(amount);
-      article.appendChild(line);
-      if (item.note) addText("small", `Nota: ${String(item.note)}`);
-    });
-    article.appendChild(doc.createElement("hr"));
     const saleShipping = Number(sale.shippingFee) || 0;
-    if (saleShipping > 0) {
-      addText("p", `Subtotal ${formatMoney(sale.total - saleShipping)}`);
+    const copyLabels =
+      ticketBusiness.ticketCopies === 1
+        ? [
+            saleShipping > 0
+              ? "COCINA / CLIENTE / REPARTIDOR"
+              : "COCINA / CLIENTE",
+          ]
+        : ["COCINA", saleShipping > 0 ? "CLIENTE / REPARTIDOR" : "CLIENTE"];
+    const buildTicket = (copyLabel: string) => {
+      const article = doc.createElement("article");
+      article.className = "ticket";
+      const addText = (tag: string, text: string, className = "") => {
+        const node = doc.createElement(tag);
+        node.textContent = text;
+        if (className) node.className = className;
+        article.appendChild(node);
+        return node;
+      };
+      const addAmountLine = (label: string, amount: number) => {
+        const line = doc.createElement("p");
+        line.className = "line";
+        const labelNode = doc.createElement("span");
+        labelNode.textContent = label;
+        const amountNode = doc.createElement("b");
+        amountNode.textContent = formatMoney(amount);
+        line.append(labelNode, amountNode);
+        article.appendChild(line);
+      };
+
+      addText("h2", ticketBusiness.name);
+      addText("p", ticketBusiness.subtitle);
+      if (ticketBusiness.phone?.trim())
+        addText("p", `Celular del negocio: ${ticketBusiness.phone.trim()}`);
+      addText("div", copyLabel, "copy-label");
+      article.appendChild(doc.createElement("hr"));
+      addText("b", `Ticket ${sale.folio}`);
+      addText("p", new Date(sale.createdAt).toLocaleString("es-MX"));
+      sale.items.forEach((raw: any) => {
+        const item = raw as any;
+        const qty = Number(item.qty) || 0;
+        const extras = Array.isArray(item.extras) ? item.extras : [];
+        const extrasTotal = extras.reduce(
+          (sum: number, extra: any) => sum + (Number(extra?.price) || 0),
+          0
+        );
+        const line = doc.createElement("p");
+        line.className = "line item-line";
+        const itemLabel = doc.createElement("span");
+        itemLabel.textContent = `${qty} × ${String(item.product?.name ?? "Producto")}`;
+        const itemAmount = doc.createElement("b");
+        itemAmount.textContent = formatMoney(
+          ((Number(item.product?.price) || 0) + extrasTotal) * qty
+        );
+        line.append(itemLabel, itemAmount);
+        article.appendChild(line);
+        if (item.variant)
+          addText("small", `Opción: ${String(item.variant)}`, "item-detail");
+        if (extras.length)
+          addText(
+            "small",
+            `Extras: ${extras
+              .map(
+                (extra: any) =>
+                  `${String(extra?.name ?? "Extra")} (+${formatMoney(Number(extra?.price) || 0)})`
+              )
+              .join(", ")}`,
+            "item-detail"
+          );
+        if (Array.isArray(item.removed) && item.removed.length)
+          addText(
+            "small",
+            `SIN: ${item.removed.map(String).join(", ")}`,
+            "item-detail"
+          );
+        if (item.note)
+          addText(
+            "small",
+            `Nota para cocina: ${String(item.note)}`,
+            "item-detail"
+          );
+      });
+      article.appendChild(doc.createElement("hr"));
+      if (saleShipping > 0)
+        addAmountLine("Subtotal", sale.total - saleShipping);
       if (sale.deliveryAddress?.trim())
         addText("p", `Dirección de entrega: ${sale.deliveryAddress.trim()}`);
-      const shippingLine = doc.createElement("p");
-      shippingLine.appendChild(doc.createTextNode("Envío"));
-      const shippingAmount = doc.createElement("span");
-      shippingAmount.textContent = formatMoney(saleShipping);
-      shippingLine.appendChild(shippingAmount);
-      article.appendChild(shippingLine);
-    }
-    addText("strong", `TOTAL ${formatMoney(sale.total)}`);
-    addText("p", `Pago: ${sale.paymentMethod} · ${sale.cashierName}`);
-    addText("p", ticketBusiness.footer);
-    const copies = ticketBusiness.ticketCopies === 1 ? 1 : 2;
-    doc.body.replaceChildren(
-      ...Array.from({ length: copies }, () => article.cloneNode(true))
-    );
+      if (saleShipping > 0) addAmountLine("Envío", saleShipping);
+      addAmountLine("TOTAL", sale.total);
+      addText("p", `Pago: ${sale.paymentMethod}`);
+      if (sale.paymentMethod.toLowerCase() === "efectivo") {
+        addAmountLine("Recibido", sale.received);
+        addAmountLine("Cambio", sale.change);
+      }
+      addText("p", `Atendió: ${sale.cashierName}`);
+      if (ticketBusiness.footer?.trim()) addText("p", ticketBusiness.footer);
+      return article;
+    };
+    doc.body.replaceChildren(...copyLabels.map(buildTicket));
     printWindow.onafterprint = () => printWindow.close();
     printWindow.focus();
     printWindow.setTimeout(() => printWindow.print(), 100);
@@ -2218,19 +2252,37 @@ ${credentials}`;
                         createdAt: new Date().toISOString(),
                         items: [
                           {
-                            product: { name: "Producto de prueba", price: 40 },
+                            product: {
+                              name: "Marquesita de prueba",
+                              price: 40,
+                            },
+                            qty: 1,
+                            extras: [
+                              { name: "Nutella", price: 10 },
+                              { name: "Lechera", price: 10 },
+                            ],
+                            variant: "Queso de bola",
+                            removed: [],
+                            note: "Lechera aparte",
+                          },
+                          {
+                            product: {
+                              name: "Hamburguesa de prueba",
+                              price: 60,
+                            },
                             qty: 1,
                             extras: [],
-                            variant: "",
-                            removed: [],
+                            variant: "Sirloin",
+                            removed: ["Cebolla"],
                             note: "",
                           },
                         ],
-                        total: 55,
+                        total: 135,
                         shippingFee: 15,
-                        deliveryAddress: "Calle y número de prueba, colonia Centro",
+                        deliveryAddress:
+                          "Calle y número de prueba, colonia Centro",
                         paymentMethod: "Prueba",
-                        received: 55,
+                        received: 135,
                         change: 0,
                         cashierId: "",
                         cashierName: "Prueba",
