@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Link, useLocation } from "wouter";
 import AuthAccess from "@/components/AuthAccess";
-import { getSupabaseClient, isDesignatedPlatformAdmin } from "@/lib/cloud/supabase";
+import { getSupabaseClient } from "@/lib/cloud/supabase";
 
 type BusinessRow = { id: string; name: string; subtitle: string; ticket_footer: string; currency: string; logo: string; phone: string; device_limit: number; created_at: string };
 type BusinessDraft = { name: string; subtitle: string; ticket_footer: string; currency: string; logo: string; phone: string; device_limit: number };
@@ -42,7 +42,6 @@ export default function SuperAdmin() {
     setIsAdmin(false);
     setBusinesses([]);
     if (!activeSession?.user) { setChecking(false); return; }
-    if (!isDesignatedPlatformAdmin(activeSession.user.email)) { setChecking(false); return; }
     const supabase = getSupabaseClient();
     if (!supabase) { setError("Supabase no está configurado. Revisa la URL y la clave pública."); setChecking(false); return; }
     try {

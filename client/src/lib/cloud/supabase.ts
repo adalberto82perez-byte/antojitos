@@ -14,14 +14,11 @@ export type CachedCloudIdentity = {
   email: string;
   displayName: string;
   access: BusinessAccess[];
+  isPlatformAdmin?: boolean;
   savedAt: string;
 };
 
 const CACHE_KEY = "antojitos-cloud-identity-v1";
-export const PLATFORM_ADMIN_EMAIL = "adalberto82.perez@gmail.com";
-export function isDesignatedPlatformAdmin(email?: string | null): boolean {
-  return (email ?? "").trim().toLowerCase() === PLATFORM_ADMIN_EMAIL;
-}
 let client: SupabaseClient | null | undefined;
 
 export function getSupabaseClient(): SupabaseClient | null {
@@ -124,27 +121,42 @@ function fromProduct(row: any): LocalProduct {
 export async function refreshCloudSnapshot(user: User): Promise<CachedCloudIdentity> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error("Supabase no está configurado.");
+  const { data: adminRecord, error: adminCheckError } = await supabase.from("platform_admins").select("user_id").eq("user_id", user.id).maybeSingle();
+  if (adminCheckError) throw adminCheckError;
+  const isPlatformAdmin = Boolean(adminRecord);
   const { data: memberships, error: memberError } = await supabase
     .from("business_members").select("business_id, role, display_name")
     .eq("user_id", user.id).eq("active", true);
   if (memberError) throw memberError;
-  if (!memberships?.length) throw new Error("Tu cuenta todavía no tiene acceso a un negocio.");
-  const deviceFingerprint = getOrCreateDeviceFingerprint();
-  const deviceChecks = await Promise.all(memberships.map(async (membership) => {
-    const { data, error } = await supabase.rpc("is_active_device", {
-      p_business_id: membership.business_id as string,
-      p_fingerprint: deviceFingerprint,
-    });
+  let platformBusinesses: any[] | null = null;
+  let authorizedMemberships: Array<{ business_id: string; role: string; display_name: string | null }> = [];
+  if (isPlatformAdmin) {
+    const { data, error } = await supabase.from("businesses")
+      .select("id,name,subtitle,ticket_footer,currency,logo,device_limit,phone,ticket_copies,created_at")
+      .order("created_at", { ascending: false });
     if (error) throw error;
-    return data === true ? membership : null;
-  }));
-  const authorizedMemberships = deviceChecks.filter((membership): membership is NonNullable<typeof membership> => membership !== null);
-  if (!authorizedMemberships.length) throw new DeviceAuthorizationError();
+    platformBusinesses = data ?? [];
+    authorizedMemberships = platformBusinesses.map((business) => ({ business_id: business.id, role: "owner", display_name: "Superadministrador" }));
+  } else {
+    if (!memberships?.length) throw new Error("Tu cuenta todavía no tiene acceso a un negocio.");
+    const deviceFingerprint = getOrCreateDeviceFingerprint();
+    const deviceChecks = await Promise.all(memberships.map(async (membership) => {
+      const { data, error } = await supabase.rpc("is_active_device", {
+        p_business_id: membership.business_id as string,
+        p_fingerprint: deviceFingerprint,
+      });
+      if (error) throw error;
+      return data === true ? membership : null;
+    }));
+    authorizedMemberships = deviceChecks.filter((membership): membership is NonNullable<typeof membership> => membership !== null);
+    if (!authorizedMemberships.length) throw new DeviceAuthorizationError();
+  }
+  if (!authorizedMemberships.length) throw new Error("No hay negocios disponibles para esta cuenta.");
 
   const ids = authorizedMemberships.map((membership) => membership.business_id as string);
   if (navigator.onLine) await syncPendingMetadata(ids);
   const [{ data: businesses, error: businessError }, { data: products, error: productError }] = await Promise.all([
-    supabase.from("businesses").select("id,name,subtitle,ticket_footer,currency,logo,device_limit,phone,ticket_copies,created_at").in("id", ids),
+    platformBusinesses ? Promise.resolve({ data: platformBusinesses, error: null }) : supabase.from("businesses").select("id,name,subtitle,ticket_footer,currency,logo,device_limit,phone,ticket_copies,created_at").in("id", ids),
     supabase.from("products").select("id,business_id,name,category,price,icon,image_url,description,variants,ingredients,extras,active").in("business_id", ids),
   ]);
   if (businessError) throw businessError;
@@ -186,6 +198,7 @@ export async function refreshCloudSnapshot(user: User): Promise<CachedCloudIdent
     email: user.email && !user.email.endsWith(".invalid") ? user.email : user.phone ?? user.user_metadata?.login_username ?? "",
     displayName: user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.display_name || access[0].displayName || user.phone || user.user_metadata?.login_username || "Usuario",
     access,
+    isPlatformAdmin,
     savedAt: new Date().toISOString(),
   };
   saveCachedIdentity(identity);
@@ -260,7 +273,7 @@ export async function consumeDeviceActivation(token: string): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase || !navigator.onLine) throw new Error("La activación necesita conexión a internet.");
   const user = await getCurrentUser();
-  if (!user) throw new Error("Inicia sesión con la cuenta invitada al negocio antes de activar este equipo.");
+  if (!user) throw new Error("Inicia sesión con una cuenta miembro del negocio o con la cuenta superadministradora antes de activar este equipo.");
   const deviceId = getOrCreateDeviceFingerprint();
   const { error } = await supabase.rpc("consume_device_activation", { p_token: token, p_device_fingerprint: deviceId, p_label: navigator.userAgent.slice(0, 80) || "Caja" });
   if (error) throw error;
@@ -271,6 +284,14 @@ export async function isDeviceActive(businessId: string, fingerprint: string): P
   const { data, error } = await requireClient().rpc("is_active_device", { p_business_id: businessId, p_fingerprint: fingerprint });
   if (error) throw error;
   return data === true;
+}
+
+export async function setPlatformDeviceLimit(businessId: string, deviceLimit: number): Promise<void> {
+  const { error } = await requireClient().rpc("set_platform_device_limit", {
+    p_business_id: businessId,
+    p_device_limit: deviceLimit,
+  });
+  if (error) throw error;
 }
 
 export type CloudMember = { user_id: string; role: BusinessAccess["role"]; active: boolean; display_name: string; created_at: string };

@@ -43,10 +43,14 @@ Deno.serve(async (request) => {
   if (mode === "manual" && (!username || !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username))) return json(400, { error: "invalid_username" });
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: platformAdmin, error: platformAdminError } = await callerClient.rpc("is_platform_admin");
+  if (platformAdminError) return json(500, { error: "platform_admin_check_failed" });
+  const isPlatformAdmin = platformAdmin === true;
   const { data: callerMembership, error: membershipError } = await admin.from("business_members").select("role,active").eq("business_id", businessId).eq("user_id", caller.id).maybeSingle();
   if (membershipError) return json(500, { error: "membership_lookup_failed" });
-  if (!callerMembership?.active || !["owner", "manager"].includes(callerMembership.role)) return json(403, { error: "business_admin_required" });
-  if (callerMembership.role === "manager" && role !== "cashier") return json(403, { error: "manager_can_invite_cashiers_only" });
+  if (!isPlatformAdmin && (!callerMembership?.active || !["owner", "manager"].includes(callerMembership.role))) return json(403, { error: "business_admin_required" });
+  const callerRole = isPlatformAdmin ? "owner" : callerMembership!.role;
+  if (callerRole === "manager" && role !== "cashier") return json(403, { error: "manager_can_invite_cashiers_only" });
 
   const loginEmail = mode === "manual" ? `${username}@usuarios.antojitos.invalid` : undefined;
   const { data: found, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
@@ -72,7 +76,7 @@ Deno.serve(async (request) => {
   if (invitedUser.id === caller.id) return json(403, { error: "cannot_change_own_membership" });
   const { data: existingMembership, error: existingError } = await admin.from("business_members").select("role").eq("business_id", businessId).eq("user_id", invitedUser.id).maybeSingle();
   if (existingError) { if (createdByInvite) await admin.auth.admin.deleteUser(invitedUser.id); return json(500, { error: "target_membership_lookup_failed" }); }
-  if (existingMembership?.role === "owner" || (callerMembership.role === "manager" && existingMembership && existingMembership.role !== "cashier")) {
+  if (existingMembership?.role === "owner" || (callerRole === "manager" && existingMembership && existingMembership.role !== "cashier")) {
     if (createdByInvite) await admin.auth.admin.deleteUser(invitedUser.id);
     return json(403, { error: existingMembership?.role === "owner" ? "cannot_change_owner_membership" : "manager_can_manage_cashiers_only" });
   }
