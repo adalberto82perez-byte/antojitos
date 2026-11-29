@@ -774,7 +774,7 @@ export default function Home({
     doc.title = `Ticket ${sale.folio}`;
     const style = doc.createElement("style");
     const printableWidth = paperWidth === "58mm" ? "50mm" : "72mm";
-    style.textContent = `body{font:12px/1.35 monospace;padding:8px}.ticket{max-width:300px;margin:0 auto 18px;padding-bottom:12px;overflow-wrap:anywhere;border-bottom:2px dashed #777}.ticket h2,.ticket>p:first-of-type,.copy-label{text-align:center}.copy-label{font-size:15px;font-weight:bold;border:1px solid #111;padding:4px;margin:8px 0}.ticket p{margin:4px 0}.line{display:flex;justify-content:space-between;gap:6px}.line b{white-space:nowrap}.item-line{font-weight:bold}.item-detail{display:block;margin:2px 0 2px 12px}hr{border:0;border-top:1px dashed #888;margin:9px 0}@media print{@page{size:${paperWidth} auto;margin:0}body{width:${paperWidth};margin:0;padding:2mm;box-sizing:border-box}.ticket{width:${printableWidth};max-width:none;margin:0 auto 4mm;padding-bottom:3mm;overflow-wrap:anywhere}}`;
+    style.textContent = `body{font:11px/1.25 monospace;padding:3px}.ticket{max-width:300px;margin:0 auto;padding-bottom:0;overflow-wrap:anywhere}.ticket h2,.ticket>p:first-of-type,.copy-label{text-align:center}.copy-label{font-size:14px;font-weight:bold;border:1px solid #111;padding:3px;margin:5px 0}.ticket p{margin:2px 0}.line{display:flex;justify-content:space-between;gap:6px}.line b{white-space:nowrap}.item-line{font-weight:bold}.item-detail{display:block;margin:1px 0 1px 12px}hr{border:0;border-top:1px dashed #888;margin:4px 0}.print-prompt{text-align:center;font:14px/1.4 sans-serif;padding:16px}.print-prompt button{font:inherit;padding:10px 14px;margin-top:12px}@media print{@page{size:${paperWidth} auto;margin:0}body{width:${paperWidth};margin:0;padding:1mm;box-sizing:border-box}.ticket{width:${printableWidth};max-width:none;margin:0 auto;padding-bottom:0;overflow-wrap:anywhere}.print-prompt{display:none}}`;
     doc.head.replaceChildren(style);
     const saleShipping = Number(sale.shippingFee) || 0;
     const isDelivery =
@@ -889,8 +889,34 @@ export default function Home({
       if (ticketBusiness.footer?.trim()) addText("p", ticketBusiness.footer);
       return article;
     };
-    doc.body.replaceChildren(...copyLabels.map(buildTicket));
-    printWindow.onafterprint = () => printWindow.close();
+    const printCopy = (index: number) => {
+      doc.body.replaceChildren(buildTicket(copyLabels[index]));
+      printWindow.setTimeout(() => printWindow.print(), 100);
+    };
+    if (copyLabels.length === 1) {
+      printWindow.onafterprint = () => printWindow.close();
+      doc.body.replaceChildren(buildTicket(copyLabels[0]));
+    } else {
+      let currentCopy = 0;
+      printWindow.onafterprint = () => {
+        if (currentCopy === 0) {
+          currentCopy = 1;
+          const prompt = doc.createElement("main");
+          prompt.className = "print-prompt";
+          const message = doc.createElement("p");
+          message.textContent = "Retira el ticket de COCINA y confirma para imprimir el ticket del CLIENTE.";
+          const button = doc.createElement("button");
+          button.type = "button";
+          button.textContent = "Ya retiré Cocina · Imprimir Cliente";
+          button.onclick = () => printCopy(1);
+          prompt.append(message, button);
+          doc.body.replaceChildren(prompt);
+        } else {
+          printWindow.close();
+        }
+      };
+      doc.body.replaceChildren(buildTicket(copyLabels[0]));
+    }
     printWindow.focus();
     printWindow.setTimeout(() => printWindow.print(), 100);
   };
