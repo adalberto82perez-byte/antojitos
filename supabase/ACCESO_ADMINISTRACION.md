@@ -1,25 +1,25 @@
 # Acceso administrativo de Antojitos POS
 
-## Panel superadministrativo
+## Superadministración
 
-La ruta pública del panel es `https://antojitos-app.onrender.com/superadmin`. Se inicia sesión con una cuenta de Supabase Auth. No existe un registro público: la primera cuenta debe crearse manualmente en Supabase y promoverse desde SQL Editor.
+Panel: `https://antojitos-app.onrender.com/superadmin`. Requiere iniciar sesión con la cuenta habilitada en `public.platform_admins`; no hay registro público. La cuenta `adalberto82.perez@gmail.com` ya fue invitada y añadida a esa lista. Acepta el mensaje de invitación de Supabase y define tu contraseña. Después inicia sesión en el panel.
 
-1. En Supabase Dashboard, proyecto `app generica antojitos` (ref. `teeukvazcblktkoyahti`), abre **Authentication → Users → Add user**. Crea el usuario con el correo que será el superadministrador y define una contraseña segura. No compartas esa cuenta con cajeros.
-2. Abre **SQL Editor**, copia [`bootstrap-superadmin.sql`](bootstrap-superadmin.sql), reemplaza `CORREO_DEL_SUPERADMIN` por ese correo y ejecútalo. El SQL vincula sólo esa cuenta a `public.platform_admins`; el cliente no recibe permisos privilegiados.
-3. Ve a `https://antojitos-app.onrender.com/superadmin`, inicia sesión con ese correo y contraseña y crea negocios. El link **Administrar menú y equipo** abre el panel del negocio seleccionado.
+El bootstrap fue de un solo uso, restringido a ese correo y queda cerrado una vez que existe el primer superadmin. El cliente nunca recibe claves privilegiadas. Se conserva [`bootstrap-superadmin.sql`](bootstrap-superadmin.sql) como verificación/recuperación manual desde SQL Editor.
 
-El superadministrador crea cada negocio como su propietario inicial. Desde el panel del negocio puedes cambiar nombre, giro, pie de ticket, logotipo, productos, categorías, precios e imágenes por URL. Para cargar el menú original de Hamburguesas Chan, crea un negocio con ese nombre exacto y ejecuta una vez [`seed-chan.sql`](seed-chan.sql) en SQL Editor; el script hace upsert por nombre y carga el catálogo inicial.
+Crea cada negocio desde el panel global. El superadministrador queda como propietario inicial. Para Hamburguesas Chan, crea el negocio con ese nombre exacto y luego ejecuta [`seed-chan.sql`](seed-chan.sql) para cargar los 38 productos.
 
-## Usuarios, roles y dispositivos
+## Miembros y autorización del equipo
 
-En el panel del negocio, el propietario o gerente puede invitar integrantes desde **Usuarios**. Las invitaciones usan Supabase Auth en una Edge Function y la membresía se controla en la base de datos. Un gerente sólo invita cajeros. El propietario puede invitar gerentes o cajeros. No hay contraseñas compartidas ni registro público.
+El POS y `/admin` requieren una sesión Supabase y membresía activa en el negocio. Un usuario sin invitación/membresía no carga los datos ni puede cobrar. Los cajeros tienen permiso operativo limitado; sólo owner/manager ven la administración del negocio. La superadministración requiere además el rol global `platform_admin`.
 
-En **Dispositivos**, establece el límite de equipos y genera un QR. El token es de un solo uso y vence después de 15 minutos. Quien recibe el QR debe abrirlo en el equipo nuevo e iniciar sesión con una cuenta que ya sea miembro de ese negocio. La primera caja puede generar el QR como propietario y escanearlo en otra pantalla/dispositivo; para una sola terminal, puede abrir la URL QR en el mismo navegador. Al activar, el equipo descarga negocio y menú para cachearlos en IndexedDB.
+La caja cloud no guarda ventas sin una autorización de equipo válida. El propietario/gerente genera un QR desde Dispositivos; el QR es de un solo uso, expira a los 15 minutos y sólo lo puede consumir una cuenta miembro. El teléfono queda registrado por su huella del navegador. El límite inicial por negocio es uno; se puede aumentar y revocar en el panel. La verificación online consulta `is_active_device` en Postgres. Al reconectar, los equipos offline vuelven a validar; una revocación no puede propagarse mientras sigan sin internet.
 
-El panel permite revocar o reactivar equipos. La revocación de un equipo desconectado se aplica cuando vuelve a consultar el servidor; las ventas hechas offline se conservan localmente, pero Supabase rechazará su sincronización si el equipo ya no está activo.
+Las invitaciones de usuarios las maneja `invite-business-member` con JWT obligatorio: un gerente sólo invita cajeros y un propietario puede invitar gerente/cajero. Nunca compartas credenciales de propietario.
 
-## Operación sin conexión y sincronización
+## Uso offline y sincronización
 
-Inicia sesión y activa el equipo al menos una vez con internet. El POS guarda primero ventas, negocio y menú localmente, y conserva la atribución al UUID del usuario autenticado. Al recuperar internet, refresca los datos autorizados e intenta sincronizar cambios pendientes y ventas. Las ventas llevan UUID y se reintentan sin crear duplicados. Revisa **Administración → Supabase** para ver pendientes, reintentar o exportar un respaldo JSON.
+Inicia sesión, activa el teléfono mediante QR y descarga el snapshot mientras hay internet. Después, ese mismo navegador puede operar sin red con datos y autorización previamente guardados; las ventas permanecen en IndexedDB y se reintentan cuando vuelve internet. La base rechaza ventas sincronizadas desde un equipo revocado/no activado y requiere que el usuario coincida con el actor de la venta.
 
-No cierres sesión ni borres los datos del navegador antes de sincronizar ventas pendientes. Un dispositivo offline no puede recibir una revocación hasta reconectarse. La validación del servidor/RLS es la autoridad para sincronización; no uses un equipo desactivado para trabajar online.
+No cierres sesión ni borres el almacenamiento del navegador mientras existan ventas pendientes. Un equipo desactivado no debe seguir usándose en línea. Prueba primero una venta real de bajo importe y confirma su atribución/sincronización antes del uso comercial.
+
+**Licencias:** el control de usuario, membresía y dispositivo no implementa facturación, planes, pago ni vencimiento de una licencia comercial. Si se necesita ese modelo, aún hay que definirlo e implementarlo por separado.

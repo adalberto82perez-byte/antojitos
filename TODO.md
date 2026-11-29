@@ -1,21 +1,21 @@
 # Entregables y estado
 
-- [~] **POS React y fidelidad al POS original.** Conservar la UI de referencia del HTML, iconos/imágenes y productos precargados de Hamburguesas Chan con nombres y precios; incluir búsqueda/categorías, personalización, comanda, pagos, cambio, historial y tickets. Caja React y PWA implementadas con menú precargado y pruebas/build correctos; falta validar paridad visual total y captura por voz.
+- [~] **POS React y fidelidad al POS original.** Conserva UI, productos, búsqueda/categorías, personalización, comanda, pagos, cambio, historial y tickets; falta validar paridad visual completa y captura por voz.
 
-- [~] **Offline-first.** Tras iniciar sesión y cargar snapshot con internet, guardar negocio, menú, identidad y ventas en IndexedDB y reintentar sincronización al reconectar. El adaptador y cola de sincronización idempotente existen, pero no se ha probado en vivo con un usuario, un negocio con membresía y un equipo activado. Las revocaciones offline se aplican al reconectar.
+- [~] **Offline-first.** El adaptador conserva negocio, menú, identidad y ventas en IndexedDB y reintenta sincronización. Falta probar extremo a extremo con el negocio, miembro y terminal reales. La caché offline conserva sólo la autorización anteriormente cargada; revocaciones se aplican al reconectar.
 
-- [x] **Autenticación y roles.** Login Supabase, gate de sesiones, caché de identidad offline, login global y controles por membresía. El despliegue publicado todavía puede estar sirviendo versión anterior hasta el commit/deploy de estos cambios. El primer superadmin aún no se puede asignar: `adalberto82.perez@gmail.com` no existe en `auth.users`; crear la cuenta y ejecutar `supabase/bootstrap-superadmin.sql`.
+- [x] **Control de acceso.** Las rutas de caja requieren sesión Supabase y membresía; la administración requiere rol owner/manager; superadministración requiere `platform_admin`. Se añadió verificación por dispositivo activo y el cobro se bloquea si el teléfono no ha consumido un QR de ese negocio. Sigue pendiente validar con usuarios/dispositivos reales.
 
-- [~] **Panel superadministrador y panel del negocio.** Rutas `/superadmin` y `/admin`; alta/listado de negocios, edición de perfil/menú, usuarios e invitaciones por rol, dispositivos y límite. La función de invitación está desplegada con JWT. Falta bootstrap del admin, cargar negocio/semilla y validar cada flujo con cuentas reales.
+- [~] **Superadministración y administración por negocio.** Rutas `/superadmin` y `/admin`, directorio/alta de negocios, menú/productos, usuarios, límites y dispositivos. `adalberto82.perez@gmail.com` ya fue invitado y asignado como primer superadmin; debe aceptar el correo y establecer contraseña para entrar. Falta crear los negocios, cargar la semilla y probar las operaciones.
 
-- [~] **QR y restricción por equipo.** Enlace `/activate`, hash de token de un uso y caducidad de 15 minutos; activación exige sesión miembro. Migración remota limita inserciones de venta a miembro y equipo activo. No hay ejecución end-to-end aún; probar autorización, cupo/revocación y rechazo de ventas de un equipo no autorizado antes de afirmar cumplimiento operativo completo.
+- [~] **Activación QR y límites.** Token hash de un solo uso, vence en 15 minutos; activación exige cuenta miembro; estado del equipo se verifica en Postgres. Validar flujo/cupo/revocación con un teléfono real.
 
-- [~] **Licencia comercial.** La aplicación controla sesión, membresía/rol y dispositivo; no implementa todavía suscripción comercial, pago, vencimiento ni renovación. El límite de dispositivos no debe presentarse como licencia. Definir y desarrollar el modelo comercial de licencia antes de vender accesos.
+- [~] **Licencia comercial.** Se implementan identidad, membresía y activación de dispositivo; no existe suscripción comercial/pago/vencimiento/renovación. Definir y construir esto antes de ofrecer planes de licencia.
 
-- [~] **Impresión POS.** Tickets imprimibles y detección BLE progresiva; envío ESC/POS no garantizado, depende del modelo y protocolo de impresora y requiere validación física.
+- [~] **Impresión POS.** Tickets imprimibles; detección BLE progresiva. Envío ESC/POS requiere validar modelo concreto.
 
-- [x] **Backend Supabase/PostgreSQL.** Proyecto `teeukvazcblktkoyahti`, migración de superadmins y política de ventas aplicada; Edge Function `invite-business-member` desplegada con JWT. No hay todavía filas de negocio, membresía, menú ni equipos. Cargar `seed-chan.sql` sólo después de crear el negocio exacto “Hamburguesas Chan”.
+- [x] **Supabase/PostgreSQL.** Migraciones de plataforma, atribución y verificación de dispositivos aplicadas; funciones `invite-business-member` y bootstrap desplegadas. El bootstrap de un solo uso añadió el correo del propietario; queda pendiente confirmar aceptación del invite. No hay aún negocio/productos/equipo; para Hamburguesas Chan crear ese nombre y ejecutar `seed-chan.sql` (38 productos).
 
-- [~] **Render y GitHub.** Servicio `antojitos-app` en `https://antojitos-app.onrender.com`, vinculado al repo autorizado y auto-deploy por `main`. El HTTP actual respondió 200 en `/api/health`, pero `/manus-routes.json` aún reflejó versión anterior. Sincronizar cambios, esperar el deploy y volver a verificar rutas/salud.
+- [~] **Render/GitHub.** Render `https://antojitos-app.onrender.com`, auto-deploy por `main`, conectado al repo autorizado. El commit previo está activo; las correcciones de autorización/dispositivo necesitan nuevo commit, deploy y verificación HTTP.
 
-- [x] **Comprobaciones locales.** `pnpm check`, `pnpm test` (7 pruebas) y `pnpm build` pasan. No es certificación de ausencia absoluta de malware ni prueba E2E de Supabase. El deploy anterior aún no se ha verificado con la revisión que contiene las últimas correcciones.
+- [x] **Comprobaciones.** TypeScript, 7 pruebas y build pasaron tras el cambio de gate previo; repetir tras los últimos ajustes. Estas pruebas no equivalen a una validación E2E ni a auditoría/certificación absoluta de seguridad.

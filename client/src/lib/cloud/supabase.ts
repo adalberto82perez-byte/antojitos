@@ -1,6 +1,7 @@
 import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { db, type Business, type LocalProduct, type Sale } from "@/lib/offline/db";
 import type { Product } from "@/features/pos/seed";
+import { makeId } from "@/lib/offline/utils";
 
 export type BusinessAccess = {
   businessId: string;
@@ -228,12 +229,19 @@ export async function consumeDeviceActivation(token: string): Promise<void> {
   if (!user) throw new Error("Inicia sesión con la cuenta invitada al negocio antes de activar este equipo.");
   let deviceId = localStorage.getItem("antojitos-device-id");
   if (!deviceId || deviceId.startsWith("local-")) {
-    deviceId = crypto.randomUUID();
+    deviceId = makeId();
+    if (deviceId.startsWith("local-")) throw new Error("Este navegador no ofrece un generador criptográfico seguro para activar el equipo.");
     localStorage.setItem("antojitos-device-id", deviceId);
   }
   const { error } = await supabase.rpc("consume_device_activation", { p_token: token, p_device_fingerprint: deviceId, p_label: navigator.userAgent.slice(0, 80) || "Caja" });
   if (error) throw error;
   localStorage.removeItem("antojitos-device-activation");
+}
+
+export async function isDeviceActive(businessId: string, fingerprint: string): Promise<boolean> {
+  const { data, error } = await requireClient().rpc("is_active_device", { p_business_id: businessId, p_fingerprint: fingerprint });
+  if (error) throw error;
+  return data === true;
 }
 
 export type CloudMember = { user_id: string; role: BusinessAccess["role"]; active: boolean; display_name: string; created_at: string };

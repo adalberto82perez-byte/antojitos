@@ -6,7 +6,7 @@ import { chanMenu, defaultBusiness, type Product } from "@/features/pos/seed";
 import { db, type Business, type Sale, type LocalProduct } from "@/lib/offline/db";
 import { formatMoney, makeId } from "@/lib/offline/utils";
 import type { CachedCloudIdentity } from "@/lib/cloud/supabase";
-import { createDeviceActivation, deleteProductFromCloud, inviteBusinessMember, listBusinessDevices, listBusinessMembers, saveBusinessToCloud, saveProductToCloud, setBusinessDeviceActive, setBusinessMemberActive, syncPendingMetadata, syncPendingSales, type CloudDevice, type CloudMember, renameBusinessMember } from "@/lib/cloud/supabase";
+import { createDeviceActivation, deleteProductFromCloud, inviteBusinessMember, isDeviceActive, listBusinessDevices, listBusinessMembers, saveBusinessToCloud, saveProductToCloud, setBusinessDeviceActive, setBusinessMemberActive, syncPendingMetadata, syncPendingSales, type CloudDevice, type CloudMember, renameBusinessMember } from "@/lib/cloud/supabase";
 
 type CartLine = { key: string; product: LocalProduct; qty: number; variant: string; removed: string[]; extras: { name: string; price: number }[]; note: string };
 type UserRow = { id: string; name: string; role: "owner" | "manager" | "cashier" };
@@ -46,6 +46,7 @@ export default function Home({ cloudIdentity, onCloudSignOut }: { cloudIdentity?
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"manager" | "cashier">("cashier");
   const [syncBusy, setSyncBusy] = useState(false);
+  const [deviceAuthorized, setDeviceAuthorized] = useState(false);
 
   const businesses = useLiveQuery(() => db.businesses.toArray(), [], []);
   const businessParam = new URLSearchParams(window.location.search).get("business");
@@ -90,6 +91,19 @@ export default function Home({ cloudIdentity, onCloudSignOut }: { cloudIdentity?
     }).catch(() => { if (live) { setCloudMembers([]); setCloudDevices([]); } });
     return () => { live = false; };
   }, [cloudIdentity, activeBizId]);
+  useEffect(() => {
+    if (!cloudIdentity || !activeBizId) { setDeviceAuthorized(false); return; }
+    const fingerprint = localStorage.getItem("antojitos-device-id") || "";
+    const cacheKey = `antojitos-device-authorized:${activeBizId}:${fingerprint}`;
+    setDeviceAuthorized(localStorage.getItem(cacheKey) === "true");
+    if (!fingerprint || !navigator.onLine) return;
+    let live = true;
+    void isDeviceActive(activeBizId, fingerprint).then((active) => {
+      localStorage.setItem(cacheKey, active ? "true" : "false");
+      if (live) setDeviceAuthorized(active);
+    }).catch(() => { if (live) setDeviceAuthorized(false); });
+    return () => { live = false; };
+  }, [cloudIdentity?.userId, activeBizId, offlineStatus]);
 
   const announce = (text: string) => setToast(text);
   const activeAccess = cloudIdentity?.access.find((entry) => entry.businessId === activeBizId);
@@ -97,6 +111,7 @@ export default function Home({ cloudIdentity, onCloudSignOut }: { cloudIdentity?
   const openCustomize = (product: LocalProduct) => { setSelected(product); setQty(1); setVariant(product.variants?.[0] || ""); setRemoved([]); setExtras([]); setNote(""); setModal("customize"); };
   const addToCart = (item: CartLine) => { setCart(c => [...c, item]); announce(`${item.qty} × ${item.product.name} agregado`); setModal(null); };
   const completeSale = async () => {
+    if (cloudIdentity && !deviceAuthorized) { announce("Este equipo no está autorizado. Actívalo con el QR del negocio antes de vender."); return; }
     if (pay === "Efectivo" && received < total) { announce("El efectivo recibido no cubre el total"); return; }
     const id = makeId();
     const createdAt = new Date().toISOString();
