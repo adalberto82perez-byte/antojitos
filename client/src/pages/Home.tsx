@@ -835,7 +835,7 @@ export default function Home({
     doc.title = `Ticket ${sale.folio}`;
     const style = doc.createElement("style");
     const printableWidth = paperWidth === "58mm" ? "50mm" : "72mm";
-    style.textContent = `body{font:11px/1.25 monospace;padding:3px}.ticket{max-width:300px;margin:0 auto;padding-bottom:0;overflow-wrap:anywhere}.ticket h2,.ticket>p:first-of-type,.copy-label{text-align:center}.copy-label{font-size:14px;font-weight:bold;border:1px solid #111;padding:3px;margin:5px 0}.ticket p{margin:2px 0}.line{display:flex;justify-content:space-between;gap:6px}.line b{white-space:nowrap}.item-line{font-weight:bold}.item-detail{display:block;margin:1px 0 1px 12px}hr{border:0;border-top:1px dashed #888;margin:4px 0}.print-prompt{text-align:center;font:14px/1.4 sans-serif;padding:16px}.print-prompt button{font:inherit;padding:10px 14px;margin-top:12px}@media print{@page{size:${paperWidth} 100mm;margin:0}body{width:${paperWidth};margin:0;padding:0;box-sizing:border-box}.ticket{width:${printableWidth};max-width:none;margin:0 auto;padding-bottom:0;overflow-wrap:anywhere}.print-prompt{display:none}}`;
+    style.textContent = `body{font:11px/1.25 monospace;padding:3px}.ticket{max-width:300px;margin:0 auto;padding-bottom:0;overflow-wrap:anywhere}.ticket h2,.ticket>p:first-of-type,.copy-label{text-align:center}.copy-label{font-size:14px;font-weight:bold;border:1px solid #111;padding:3px;margin:5px 0}.ticket p{margin:2px 0}.line{display:flex;justify-content:space-between;gap:6px}.line b{white-space:nowrap}.item-line{font-weight:bold}.item-detail{display:block;margin:1px 0 1px 12px}hr{border:0;border-top:1px dashed #888;margin:4px 0}.print-prompt{text-align:center;font:14px/1.4 sans-serif;padding:16px}.print-prompt button{font:inherit;padding:10px 14px;margin-top:12px}@media print{@page{size:${paperWidth} auto;margin:0}body{width:${paperWidth};margin:0;padding:1mm;box-sizing:border-box}.ticket{width:${printableWidth};max-width:none;margin:0 auto 4mm;padding-bottom:3mm;overflow-wrap:anywhere}.print-prompt{display:none}}`;
     doc.head.replaceChildren(style);
     const saleShipping = Number(sale.shippingFee) || 0;
     const isDelivery =
@@ -950,22 +950,9 @@ export default function Home({
       if (ticketBusiness.footer?.trim()) addText("p", ticketBusiness.footer);
       return article;
     };
-    const printCurrentTicket = () => {
-      const ticket = doc.querySelector(".ticket");
-      if (ticket) {
-        const contentHeightMm =
-          (ticket.getBoundingClientRect().height * 25.4) / 96;
-        const pageHeightMm = Math.ceil(contentHeightMm + 2);
-        style.textContent = style.textContent.replace(
-          /size:\d+mm \d+(?:\.\d+)?mm/g,
-          `size:${paperWidth} ${pageHeightMm}mm`
-        );
-      }
-      printWindow.print();
-    };
     const printCopy = (index: number) => {
       doc.body.replaceChildren(buildTicket(copyLabels[index]));
-      printWindow.setTimeout(printCurrentTicket, 100);
+      printWindow.setTimeout(() => printWindow.print(), 100);
     };
     if (copyLabels.length === 1) {
       printWindow.onafterprint = () => printWindow.close();
@@ -992,7 +979,7 @@ export default function Home({
       doc.body.replaceChildren(buildTicket(copyLabels[0]));
     }
     printWindow.focus();
-    printWindow.setTimeout(printCurrentTicket, 100);
+    printWindow.setTimeout(() => printWindow.print(), 100);
   };
   const updateBusiness = async () => {
     const pending = { ...bizForm, cloudPending: Boolean(cloudIdentity) };
