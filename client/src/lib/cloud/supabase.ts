@@ -372,14 +372,10 @@ export async function refreshCloudSnapshot(
       ["pending", "conflict"].includes(existing.syncStatus)
     )
       return existing;
-    // A failed local attempt is no longer an error when the same payload is
-    // already present in Supabase. If the payload differs, retain the local
-    // copy so an unsynced edit is never discarded.
-    if (
-      existing?.syncStatus === "failed" &&
-      !remoteSaleMatches(row, existing, existing.cashierId || user.id)
-    )
-      return existing;
+    // A failed local attempt is no longer authoritative once the same sale
+    // exists in Supabase. Use the remote row so stale totals/statuses cannot
+    // hide or replace the confirmed cloud sale. Pending and conflict rows are
+    // handled above and remain protected from overwrite.
     return {
       id: String(row.id),
       businessId: String(row.business_id),
