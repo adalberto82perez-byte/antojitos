@@ -30,6 +30,7 @@ export type Sale = {
   deliveryAddress?: string;
   deliveryType: "pickup" | "delivery";
   customerName: string;
+  customerPhone?: string;
   paymentStatus: "paid" | "pay_on_delivery";
   paidAt: string | null;
   paymentMethod: string;

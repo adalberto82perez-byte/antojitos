@@ -77,6 +77,7 @@ type SaleEditDraft = {
   lines: SaleEditLine[];
   deliveryType: "pickup" | "delivery";
   customerName: string;
+  customerPhone: string;
   deliveryAddress: string;
   shippingFee: string;
   paymentStatus: "paid" | "pay_on_delivery";
@@ -120,6 +121,7 @@ export default function Home({
   const [deliveryType, setDeliveryType] = useState<"pickup" | "delivery">("pickup");
   const [shippingFee, setShippingFee] = useState(0);
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [editingSale, setEditingSale] = useState<Sale | null>(null);
   const [saleDraft, setSaleDraft] = useState<SaleEditDraft | null>(null);
@@ -151,6 +153,10 @@ export default function Home({
   });
   const [searchHistory, setSearchHistory] = useState(false);
   const [showPendingOnly, setShowPendingOnly] = useState(false);
+  const [selectedPendingSaleIds, setSelectedPendingSaleIds] = useState<string[]>([]);
+  const [batchPaymentMethod, setBatchPaymentMethod] = useState<
+    "Efectivo" | "Tarjeta" | "Transferencia"
+  >("Efectivo");
   const [offlineStatus, setOfflineStatus] = useState(!navigator.onLine);
   const [cashier, setCashier] = useState<UserRow>(() =>
     JSON.parse(
@@ -480,8 +486,8 @@ export default function Home({
       );
       return;
     }
-    if (deliveryType === "delivery" && !customerName.trim()) {
-      announce("Escribe el nombre del cliente para la entrega a domicilio");
+    if (!customerName.trim()) {
+      announce("Escribe el nombre del cliente antes de guardar la venta");
       return;
     }
     if (deliveryType === "delivery" && !deliveryAddress.trim()) {
@@ -518,7 +524,8 @@ export default function Home({
       total,
       shippingFee: deliveryType === "delivery" ? shippingFee : 0,
       deliveryType,
-      customerName: deliveryType === "delivery" ? customerName.trim() : "",
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
       deliveryAddress: deliveryType === "delivery" ? deliveryAddress.trim() : "",
       paymentStatus,
       paidAt: paymentStatus === "paid" ? createdAt : null,
@@ -546,6 +553,7 @@ export default function Home({
     setShippingFee(0);
     setDeliveryType("pickup");
     setCustomerName("");
+    setCustomerPhone("");
     setDeliveryAddress("");
     setPaymentStatus("paid");
     setPay("Efectivo");
@@ -574,6 +582,7 @@ export default function Home({
       })),
       deliveryType: sale.deliveryType ?? "pickup",
       customerName: sale.customerName ?? "",
+      customerPhone: sale.customerPhone ?? "",
       deliveryAddress: sale.deliveryAddress ?? "",
       shippingFee: String(sale.shippingFee ?? 0),
       paymentStatus: sale.paymentStatus ?? "paid",
@@ -639,11 +648,12 @@ export default function Home({
       announce("El cargo de envío debe ser gratis o uno de los montos autorizados");
       return;
     }
-    if (
-      saleDraft.deliveryType === "delivery" &&
-      (!saleDraft.customerName.trim() || !saleDraft.deliveryAddress.trim())
-    ) {
-      announce("El domicilio requiere nombre de cliente y dirección");
+    if (!saleDraft.customerName.trim()) {
+      announce("La venta requiere nombre del cliente");
+      return;
+    }
+    if (saleDraft.deliveryType === "delivery" && !saleDraft.deliveryAddress.trim()) {
+      announce("El domicilio requiere dirección");
       return;
     }
     if (
@@ -683,8 +693,8 @@ export default function Home({
       items,
       total,
       deliveryType: saleDraft.deliveryType,
-      customerName:
-        saleDraft.deliveryType === "delivery" ? saleDraft.customerName.trim() : "",
+      customerName: saleDraft.customerName.trim(),
+      customerPhone: saleDraft.customerPhone.trim(),
       deliveryAddress:
         saleDraft.deliveryType === "delivery" ? saleDraft.deliveryAddress.trim() : "",
       shippingFee,
@@ -775,24 +785,20 @@ export default function Home({
   };
   const markAllPendingSalesPaid = async () => {
     if (!canManageSales || !pendingSales.length) return;
-    const methodInput = window.prompt(
-      "Método de pago recibido para todas las ventas pendientes: Efectivo, Tarjeta o Transferencia",
-      "Efectivo"
-    );
-    if (methodInput === null) return;
-    const method = ["Efectivo", "Tarjeta", "Transferencia"].find(
-      value => value.toLowerCase() === methodInput.trim().toLowerCase()
-    );
-    if (!method) {
-      announce("Método no válido; usa Efectivo, Tarjeta o Transferencia");
+    const selected = selectedPendingSaleIds.length
+      ? pendingSales.filter(sale => selectedPendingSaleIds.includes(sale.id))
+      : pendingSales;
+    if (!selected.length) {
+      announce("Selecciona una o más ventas pendientes");
       return;
     }
+    const method = batchPaymentMethod;
     if (method === "Efectivo" && !window.confirm(
       "Se registrará cada venta en efectivo por el importe exacto, sin cambio. Si alguna llevó cambio, márcala individualmente. ¿Continuar?"
     )) return;
-    if (!window.confirm(`¿Marcar ${pendingSales.length} ventas como pagadas con ${method}?`)) return;
+    if (!window.confirm(`¿Marcar ${selected.length} ventas como pagadas con ${method}?`)) return;
     const paidAt = new Date().toISOString();
-    const updates = pendingSales.map(sale => ({
+    const updates = selected.map(sale => ({
       ...sale,
       paymentStatus: "paid" as const,
       paidAt,
@@ -807,10 +813,12 @@ export default function Home({
       await db.sales.bulkPut(updates);
       if (cloudIdentity && navigator.onLine) {
         const result = await syncPendingSales(cloudIdentity.userId, allowedBizIds);
+        setSelectedPendingSaleIds([]);
         announce(result.failed
           ? `${updates.length} pagos guardados; algunos siguen pendientes de sincronizar`
           : `${updates.length} ventas marcadas como pagadas`);
       } else {
+        setSelectedPendingSaleIds([]);
         announce(cloudIdentity
           ? `${updates.length} pagos guardados en este equipo; se sincronizarán al recuperar internet`
           : `${updates.length} ventas marcadas como pagadas`);
@@ -909,10 +917,12 @@ export default function Home({
       article.appendChild(doc.createElement("hr"));
       addText("b", `Ticket ${sale.folio}`);
       addText("p", new Date(sale.createdAt).toLocaleString("es-MX"));
+      if (sale.customerName?.trim())
+        addText("p", `Cliente: ${sale.customerName.trim()}`);
+      if (sale.customerPhone?.trim())
+        addText("p", `Teléfono: ${sale.customerPhone.trim()}`);
       if (isDelivery) {
         addText("p", "ENTREGA A DOMICILIO");
-        if (sale.customerName?.trim())
-          addText("p", `Cliente: ${sale.customerName.trim()}`);
       } else addText("p", "RECOGER EN LOCAL");
       sale.items.forEach((raw: any) => {
         const item = raw as any;
@@ -1550,6 +1560,7 @@ ${credentials}`;
               setShippingFee(0);
               setDeliveryType("pickup");
               setCustomerName("");
+              setCustomerPhone("");
               setDeliveryAddress("");
               setPaymentStatus("paid");
               setPay("Efectivo");
@@ -1584,6 +1595,7 @@ ${credentials}`;
               setShippingFee(0);
               setDeliveryType("pickup");
               setCustomerName("");
+              setCustomerPhone("");
               setDeliveryAddress("");
               setPaymentStatus("paid");
               setPay("Efectivo");
@@ -1748,7 +1760,6 @@ ${credentials}`;
                   onClick={() => {
                     setDeliveryType("pickup");
                     setShippingFee(0);
-                    setCustomerName("");
                     setDeliveryAddress("");
                     if (paymentStatus === "pay_on_delivery") {
                       setPaymentStatus("paid");
@@ -1767,6 +1778,26 @@ ${credentials}`;
                 </button>
               </div>
             </section>
+            <label className="field-label delivery-address-field">
+              Nombre del cliente <span aria-hidden="true">*</span>
+              <input
+                required
+                maxLength={100}
+                value={customerName}
+                onChange={e => setCustomerName(e.target.value)}
+                placeholder="Nombre para identificar la venta"
+              />
+            </label>
+            <label className="field-label delivery-address-field">
+              Teléfono del cliente <small>(opcional)</small>
+              <input
+                type="tel"
+                maxLength={30}
+                value={customerPhone}
+                onChange={e => setCustomerPhone(e.target.value)}
+                placeholder="Ej. 5512345678"
+              />
+            </label>
             {deliveryType === "delivery" && (
               <>
                 <section className="option-group">
@@ -1787,16 +1818,6 @@ ${credentials}`;
                     ))}
                   </div>
                 </section>
-                <label className="field-label delivery-address-field">
-                  Nombre del cliente
-                  <input
-                    required
-                    maxLength={100}
-                    value={customerName}
-                    onChange={e => setCustomerName(e.target.value)}
-                    placeholder="Nombre para identificar el pedido"
-                  />
-                </label>
                 <label className="field-label delivery-address-field">
                   Dirección de entrega
                   <textarea
@@ -1945,19 +1966,45 @@ ${credentials}`;
                 </strong>
               </div>
             </div>
-            <div className="sale-actions" style={{ justifyContent: "space-between", margin: "12px 0" }}>
-              <button
-                className={showPendingOnly ? "text-button active" : "text-button"}
-                onClick={() => setShowPendingOnly(value => !value)}
-              >
-                {showPendingOnly ? "Mostrar todas las ventas" : `Solo pendientes de cobro (${pendingSales.length})`}
-              </button>
-              {canManageSales && pendingSales.length > 0 && (
-                <button className="text-button" onClick={() => void markAllPendingSalesPaid()}>
-                  Marcar todas como pagadas
+              <div className="sale-actions" style={{ justifyContent: "space-between", margin: "12px 0" }}>
+                <button
+                  className={showPendingOnly ? "text-button active" : "text-button"}
+                  onClick={() => setShowPendingOnly(value => !value)}
+                >
+                  {showPendingOnly ? "Mostrar todas las ventas" : `Solo pendientes de cobro (${pendingSales.length})`}
                 </button>
+              </div>
+              {showPendingOnly && canManageSales && pendingSales.length > 0 && (
+                <div className="sale-actions" style={{ gap: 8, alignItems: "center", margin: "0 0 12px" }}>
+                  <label className="text-button">
+                    <input
+                      type="checkbox"
+                      checked={selectedPendingSaleIds.length === pendingSales.length}
+                      onChange={event =>
+                        setSelectedPendingSaleIds(
+                          event.target.checked ? pendingSales.map(sale => sale.id) : []
+                        )
+                      }
+                    />
+                    Todas ({pendingSales.length})
+                  </label>
+                  <select
+                    value={batchPaymentMethod}
+                    onChange={event =>
+                      setBatchPaymentMethod(
+                        event.target.value as "Efectivo" | "Tarjeta" | "Transferencia"
+                      )
+                    }
+                  >
+                    <option>Efectivo</option>
+                    <option>Tarjeta</option>
+                    <option>Transferencia</option>
+                  </select>
+                  <button className="text-button" onClick={() => void markAllPendingSalesPaid()}>
+                    Confirmar {selectedPendingSaleIds.length || pendingSales.length}
+                  </button>
+                </div>
               )}
-            </div>
             <div className="sale-list">
               {visibleSales.length === 0 ? (
                 <p className="empty-copy">
@@ -1968,6 +2015,20 @@ ${credentials}`;
               ) : (
                 visibleSales.map(s => (
                   <div className="sale-row" key={s.id}>
+                    {s.paymentStatus === "pay_on_delivery" && canManageSales && (
+                      <input
+                        type="checkbox"
+                        checked={selectedPendingSaleIds.includes(s.id)}
+                        onChange={event =>
+                          setSelectedPendingSaleIds(current =>
+                            event.target.checked
+                              ? [...new Set([...current, s.id])]
+                              : current.filter(id => id !== s.id)
+                          )
+                        }
+                        aria-label={`Seleccionar venta ${s.folio}`}
+                      />
+                    )}
                     <div>
                       <strong>#{s.folio}</strong>
                       <small>
@@ -2249,7 +2310,6 @@ ${credentials}`;
                               deliveryType: next,
                               ...(next === "pickup"
                                 ? {
-                                    customerName: "",
                                     deliveryAddress: "",
                                     shippingFee: "0",
                                     paymentStatus: "paid" as const,
@@ -2287,20 +2347,30 @@ ${credentials}`;
                     </select>
                   </label>
                 )}
-                {saleDraft.deliveryType === "delivery" && (
-                  <label className="field-label">
-                    Nombre del cliente
-                    <input
-                      required
-                      value={saleDraft.customerName}
-                      onChange={event =>
-                        setSaleDraft(current =>
-                          current ? { ...current, customerName: event.target.value } : current
-                        )
-                      }
-                    />
-                  </label>
-                )}
+                <label className="field-label">
+                  Nombre del cliente *
+                  <input
+                    required
+                    value={saleDraft.customerName}
+                    onChange={event =>
+                      setSaleDraft(current =>
+                        current ? { ...current, customerName: event.target.value } : current
+                      )
+                    }
+                  />
+                </label>
+                <label className="field-label">
+                  Teléfono del cliente (opcional)
+                  <input
+                    type="tel"
+                    value={saleDraft.customerPhone}
+                    onChange={event =>
+                      setSaleDraft(current =>
+                        current ? { ...current, customerPhone: event.target.value } : current
+                      )
+                    }
+                  />
+                </label>
                 {saleDraft.deliveryType === "delivery" && (
                   <label className="field-label">
                     Dirección

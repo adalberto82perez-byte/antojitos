@@ -201,6 +201,7 @@ function saleFromRemote(row: any): Sale {
         ? "delivery"
         : "pickup"),
     customerName: row.customer_name ?? "",
+    customerPhone: row.customer_phone ?? "",
     deliveryAddress: row.delivery_address ?? "",
     paymentStatus: row.payment_status ?? "paid",
     paidAt: row.paid_at ?? row.sold_at,
@@ -312,7 +313,7 @@ export async function refreshCloudSnapshot(
     const { data: page, error: salesError } = await supabase
       .from("sales")
       .select(
-        "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_type,customer_name,delivery_address,payment_status,paid_at,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason"
+        "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_type,customer_name,customer_phone,delivery_address,payment_status,paid_at,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason"
       )
       .in("business_id", ids)
       .order("sold_at", { ascending: false })
@@ -369,6 +370,7 @@ export async function refreshCloudSnapshot(
           ? "delivery"
           : "pickup"),
       customerName: row.customer_name ?? "",
+      customerPhone: row.customer_phone ?? "",
       deliveryAddress: row.delivery_address ?? "",
       paymentStatus: row.payment_status ?? "paid",
       paidAt: row.paid_at ?? row.sold_at,
@@ -442,6 +444,7 @@ function saleToRemote(sale: Sale, userId: string) {
     shipping_fee: sale.shippingFee ?? 0,
     delivery_type: sale.deliveryType ?? "pickup",
     customer_name: sale.customerName ?? "",
+    customer_phone: sale.customerPhone ?? "",
     delivery_address: sale.deliveryAddress ?? null,
     payment_status: sale.paymentStatus ?? "paid",
     paid_at: sale.paymentStatus === "pay_on_delivery" ? null : sale.paidAt ?? sale.createdAt,
@@ -478,6 +481,7 @@ function remoteSaleMatches(row: any, sale: Sale, userId: string): boolean {
     ["shipping_fee", expected.shipping_fee],
     ["delivery_type", expected.delivery_type],
     ["customer_name", expected.customer_name],
+    ["customer_phone", expected.customer_phone],
     ["delivery_address", expected.delivery_address],
     ["payment_status", expected.payment_status],
     ["paid_at", expected.paid_at],
@@ -504,7 +508,7 @@ function remoteSaleMatches(row: any, sale: Sale, userId: string): boolean {
 }
 
 const SALE_SELECT =
-  "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_type,customer_name,delivery_address,payment_status,paid_at,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason";
+  "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_type,customer_name,customer_phone,delivery_address,payment_status,paid_at,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason";
 
 export async function resolveSaleConflict(
   saleId: string,
