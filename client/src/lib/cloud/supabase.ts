@@ -27,6 +27,7 @@ export type CachedCloudIdentity = {
   isPlatformAdmin?: boolean;
   cloudSalesDiagnostics?: {
     received: number;
+    stored: number;
     businessIds: string[];
     fetchedAt: string;
   };
@@ -423,6 +424,9 @@ export async function refreshCloudSnapshot(
     await db.products.bulkPut(localProducts);
     if (localSales.length) await db.sales.bulkPut(localSales);
   });
+  const storedSales = await db.sales
+    .filter(sale => ids.includes(sale.businessId))
+    .count();
   const access: BusinessAccess[] = authorizedMemberships
     .map(membership => ({
       businessId: membership.business_id as string,
@@ -452,6 +456,7 @@ export async function refreshCloudSnapshot(
     isPlatformAdmin,
     cloudSalesDiagnostics: {
       received: remoteSales.length,
+      stored: storedSales,
       businessIds: ids,
       fetchedAt: new Date().toISOString(),
     },

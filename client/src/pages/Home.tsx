@@ -1441,7 +1441,11 @@ ${credentials}`;
           )}
           <button
             className="icon-btn"
-            onClick={() => setModal("history")}
+            onClick={() => {
+              setModal("history");
+              if (cloudIdentity && navigator.onLine)
+                window.dispatchEvent(new Event("antojitos:refresh-cloud"));
+            }}
             title="Historial"
           >
             <ReceiptText size={19} />
@@ -3481,7 +3485,8 @@ ${credentials}`;
                     <p>
                       Última descarga de ventas desde Supabase: {" "}
                       <b>{cloudIdentity.cloudSalesDiagnostics.received}</b>{" "}
-                      fila(s), negocios consultados: {" "}
+                      recibida(s), <b>{cloudIdentity.cloudSalesDiagnostics.stored}</b>{" "}
+                      guardada(s) localmente, negocios consultados: {" "}
                       {cloudIdentity.cloudSalesDiagnostics.businessIds.join(", ") || "ninguno"}. {" "}
                       <small>
                         {new Date(cloudIdentity.cloudSalesDiagnostics.fetchedAt).toLocaleString("es-MX")}
