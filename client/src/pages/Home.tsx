@@ -449,6 +449,10 @@ export default function Home({
   const canCreateSale = !cloudIdentity || deviceAuthorized;
 
   useEffect(() => {
+    if (canViewAllHistory) setHistoryAllDates(true);
+  }, [activeBizId, canViewAllHistory]);
+
+  useEffect(() => {
     if (!cloudIdentity || !activeBizId) return;
     let running = false;
     const retryQueue = async () => {
