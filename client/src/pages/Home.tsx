@@ -294,7 +294,15 @@ export default function Home({
       new Date(s.createdAt).toDateString() === new Date().toDateString()
   );
   const historySales = (sales || []).filter(
-    sale => historyAllDates || localDateKey(sale.createdAt) === historyDate
+    sale =>
+      !sale.voidedAt &&
+      (historyAllDates ||
+        cloudIdentity?.isPlatformAdmin === true ||
+        ["owner", "manager"].includes(
+          cloudIdentity?.access.find(entry => entry.businessId === activeBizId)
+            ?.role ?? ""
+        ) ||
+        localDateKey(sale.createdAt) === historyDate)
   );
   // Las cuentas por cobrar no deben desaparecer al cambiar de día: pueden
   // haberse generado ayer y seguir pendientes hasta que se confirme el pago.
