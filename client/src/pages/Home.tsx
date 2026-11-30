@@ -446,7 +446,10 @@ export default function Home({
     window.addEventListener("focus", retryWhenVisible);
     window.addEventListener("pageshow", retryWhenVisible);
     document.addEventListener("visibilitychange", retryWhenVisible);
-    const retryTimer = window.setInterval(retryQueue, 30_000);
+    // Chrome puede no emitir el evento `online`; mientras la caja esté abierta,
+    // reintenta periódicamente las ventas pendientes o fallidas. Nunca elimina
+    // una venta local; los conflictos quedan reservados para revisión explícita.
+    const retryTimer = window.setInterval(retryQueue, 15_000);
     void retryQueue();
     return () => {
       window.removeEventListener("online", retryQueue);
