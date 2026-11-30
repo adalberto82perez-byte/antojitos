@@ -96,8 +96,10 @@ export default function CloudPOSGate() {
   useEffect(() => {
     if (!identity || !session) return;
     const user = session.user;
+    let running = false;
     const sync = () => {
-      if (!navigator.onLine) return;
+      if (!navigator.onLine || running) return;
+      running = true;
       void (async () => {
         try {
           const fresh = await refreshCloudSnapshot(user);
@@ -111,12 +113,18 @@ export default function CloudPOSGate() {
             setDeviceBlocked(true);
             setError(caught.message);
           } else if (!isNetworkFailure(caught)) setError(caught instanceof Error ? caught.message : "Supabase rechazó la sesión o el acceso al negocio.");
+        } finally {
+          running = false;
         }
       })();
     };
     sync();
     window.addEventListener("online", sync);
-    return () => window.removeEventListener("online", sync);
+    const refreshTimer = window.setInterval(sync, 30_000);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.clearInterval(refreshTimer);
+    };
   }, [session?.user.id, identity?.access.map((entry) => entry.businessId).join(",")]);
 
   if (!configured) return import.meta.env.DEV ? <Home /> : <main className="auth-page"><section className="notice-box warning"><b>Acceso no disponible</b><p>La aplicación no tiene configurada la autenticación de Supabase. No se permite usar la caja ni administrar datos en este despliegue.</p></section><p className="auth-pos-link"><Link href="/superadmin">Abrir superadministración</Link></p></main>;

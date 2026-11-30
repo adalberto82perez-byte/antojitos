@@ -306,15 +306,21 @@ export async function refreshCloudSnapshot(
   ]);
   if (businessError) throw businessError;
   if (productError) throw productError;
-  const { data: remoteSales, error: salesError } = await supabase
-    .from("sales")
-    .select(
-      "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_type,customer_name,delivery_address,payment_status,paid_at,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason"
-    )
-    .in("business_id", ids)
-    .order("sold_at", { ascending: false })
-    .limit(1000);
-  if (salesError) throw salesError;
+  const remoteSales: any[] = [];
+  const salesPageSize = 500;
+  for (let offset = 0; ; offset += salesPageSize) {
+    const { data: page, error: salesError } = await supabase
+      .from("sales")
+      .select(
+        "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_type,customer_name,delivery_address,payment_status,paid_at,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason"
+      )
+      .in("business_id", ids)
+      .order("sold_at", { ascending: false })
+      .range(offset, offset + salesPageSize - 1);
+    if (salesError) throw salesError;
+    remoteSales.push(...(page ?? []));
+    if (!page || page.length < salesPageSize) break;
+  }
   const [pendingBusinesses, pendingProducts] = await Promise.all([
     db.businesses.filter(row => Boolean(row.cloudPending)).toArray(),
     db.products.filter(row => Boolean(row.cloudPending)).toArray(),
