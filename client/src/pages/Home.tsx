@@ -296,7 +296,9 @@ export default function Home({
   const historySales = (sales || []).filter(
     sale => historyAllDates || localDateKey(sale.createdAt) === historyDate
   );
-  const pendingSales = historySales.filter(
+  // Las cuentas por cobrar no deben desaparecer al cambiar de día: pueden
+  // haberse generado ayer y seguir pendientes hasta que se confirme el pago.
+  const pendingSales = (sales || []).filter(
     sale => !sale.voidedAt && sale.paymentStatus === "pay_on_delivery"
   );
   const visibleSales = showPendingOnly ? pendingSales : historySales;
@@ -2022,7 +2024,7 @@ ${credentials}`;
                 >
                   {showPendingOnly
                     ? "Mostrar todas las ventas"
-                    : `Solo pendientes de cobro (${pendingSales.length}) · ${formatMoney(pendingSales.reduce((sum, sale) => sum + sale.total, 0))}`}
+                    : `Solo pendientes de cobro · todas las fechas (${pendingSales.length}) · ${formatMoney(pendingSales.reduce((sum, sale) => sum + sale.total, 0))}`}
                 </button>
               </div>
               {showPendingOnly && canManageSales && pendingSales.length > 0 && (
@@ -3484,6 +3486,7 @@ ${credentials}`;
                           cloudIdentity.userId,
                           allowedBizIds
                         );
+                        window.dispatchEvent(new Event("antojitos:refresh-cloud"));
                         announce(
                           `Sincronización: ${metadata.synced} cambio(s), ${salesResult.synced} venta(s), ${metadata.failed + salesResult.failed} pendiente(s)`
                         );

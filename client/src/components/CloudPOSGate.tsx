@@ -120,9 +120,11 @@ export default function CloudPOSGate() {
     };
     sync();
     window.addEventListener("online", sync);
+    window.addEventListener("antojitos:refresh-cloud", sync);
     const refreshTimer = window.setInterval(sync, 30_000);
     return () => {
       window.removeEventListener("online", sync);
+      window.removeEventListener("antojitos:refresh-cloud", sync);
       window.clearInterval(refreshTimer);
     };
   }, [session?.user.id, identity?.access.map((entry) => entry.businessId).join(",")]);
