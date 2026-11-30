@@ -614,6 +614,12 @@ export async function syncPendingSales(
       synced += 1;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Error al sincronizar";
+      console.error("Error sincronizando venta offline", {
+        saleId: sale.id,
+        folio: sale.folio,
+        status: message.startsWith("conflict:") ? "conflict" : "failed",
+        message,
+      });
       await db.sales.update(sale.id, {
         syncStatus: message.startsWith("conflict:") ? "conflict" : "failed",
         syncError: message.replace(/^conflict:/, ""),

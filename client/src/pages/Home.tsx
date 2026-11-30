@@ -439,9 +439,22 @@ export default function Home({
         running = false;
       }
     };
+    const retryWhenVisible = () => {
+      if (document.visibilityState === "visible") void retryQueue();
+    };
     window.addEventListener("online", retryQueue);
+    window.addEventListener("focus", retryWhenVisible);
+    window.addEventListener("pageshow", retryWhenVisible);
+    document.addEventListener("visibilitychange", retryWhenVisible);
+    const retryTimer = window.setInterval(retryQueue, 30_000);
     void retryQueue();
-    return () => window.removeEventListener("online", retryQueue);
+    return () => {
+      window.removeEventListener("online", retryQueue);
+      window.removeEventListener("focus", retryWhenVisible);
+      window.removeEventListener("pageshow", retryWhenVisible);
+      document.removeEventListener("visibilitychange", retryWhenVisible);
+      window.clearInterval(retryTimer);
+    };
   }, [cloudIdentity?.userId, activeBizId]);
   const openCustomize = (product: LocalProduct) => {
     setSelected(product);
@@ -3337,6 +3350,13 @@ ${credentials}`;
                         );
                         announce(
                           `Sincronización: ${metadata.synced} cambio(s), ${salesResult.synced} venta(s), ${metadata.failed + salesResult.failed} pendiente(s)`
+                        );
+                      } catch (error) {
+                        console.error("No se pudo forzar la sincronización", error);
+                        announce(
+                          error instanceof Error
+                            ? `No se pudo sincronizar: ${error.message}`
+                            : "No se pudo sincronizar; las ventas siguen guardadas en este teléfono"
                         );
                       } finally {
                         setSyncBusy(false);
