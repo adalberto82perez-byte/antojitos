@@ -368,7 +368,15 @@ export async function refreshCloudSnapshot(
     const existing = existingSalesById.get(String(row.id));
     if (
       existing &&
-      ["pending", "failed", "conflict"].includes(existing.syncStatus)
+      ["pending", "conflict"].includes(existing.syncStatus)
+    )
+      return existing;
+    // A failed local attempt is no longer an error when the same payload is
+    // already present in Supabase. If the payload differs, retain the local
+    // copy so an unsynced edit is never discarded.
+    if (
+      existing?.syncStatus === "failed" &&
+      !remoteSaleMatches(row, existing, existing.cashierId || user.id)
     )
       return existing;
     return {
