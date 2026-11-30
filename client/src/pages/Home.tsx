@@ -3454,7 +3454,7 @@ ${credentials}`;
                     <b>{cloudIdentity ? "Supabase conectado" : "Modo local"}</b>
                     <p>
                       {cloudIdentity
-                        ? `Sesión: ${cloudIdentity.email}. El negocio, menú y ventas se almacenan primero en IndexedDB; la cola se intenta sincronizar al volver la conexión.`
+                        ? `Sesión: ${cloudIdentity.email}. Superadministrador reconocido: ${cloudIdentity.isPlatformAdmin ? "sí" : "no"}. El negocio, menú y ventas se almacenan primero en IndexedDB; la cola se intenta sincronizar al volver la conexión.`
                         : "Supabase no está configurado en este entorno; las ventas permanecen en IndexedDB."}
                     </p>
                   </div>
@@ -3473,6 +3473,17 @@ ${credentials}`;
                     {(products || []).filter(p => p.cloudPending).length +
                       (business?.cloudPending ? 1 : 0)}
                   </p>
+                  {cloudIdentity?.cloudSalesDiagnostics && (
+                    <p>
+                      Última descarga de ventas desde Supabase: {" "}
+                      <b>{cloudIdentity.cloudSalesDiagnostics.received}</b>{" "}
+                      fila(s), negocios consultados: {" "}
+                      {cloudIdentity.cloudSalesDiagnostics.businessIds.join(", ") || "ninguno"}. {" "}
+                      <small>
+                        {new Date(cloudIdentity.cloudSalesDiagnostics.fetchedAt).toLocaleString("es-MX")}
+                      </small>
+                    </p>
+                  )}
                   <button
                     className="secondary-btn"
                     disabled={!cloudIdentity || syncBusy || !navigator.onLine}

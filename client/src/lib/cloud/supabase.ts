@@ -25,6 +25,11 @@ export type CachedCloudIdentity = {
   displayName: string;
   access: BusinessAccess[];
   isPlatformAdmin?: boolean;
+  cloudSalesDiagnostics?: {
+    received: number;
+    businessIds: string[];
+    fetchedAt: string;
+  };
   savedAt: string;
 };
 
@@ -437,6 +442,11 @@ export async function refreshCloudSnapshot(
       "Usuario",
     access,
     isPlatformAdmin,
+    cloudSalesDiagnostics: {
+      received: remoteSales.length,
+      businessIds: ids,
+      fetchedAt: new Date().toISOString(),
+    },
     savedAt: new Date().toISOString(),
   };
   saveCachedIdentity(identity);
