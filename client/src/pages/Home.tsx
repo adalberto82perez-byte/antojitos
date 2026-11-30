@@ -293,6 +293,9 @@ export default function Home({
   const collectedToday = daySales
     .filter(s => s.paymentStatus !== "pay_on_delivery")
     .reduce((sum, sale) => sum + sale.total, 0);
+  const pendingToday = daySales
+    .filter(s => s.paymentStatus === "pay_on_delivery")
+    .reduce((sum, sale) => sum + sale.total, 0);
   const saleDraftSubtotal = saleDraft?.lines.reduce((sum, line) => {
     const original = line.original as any;
     const extras = Array.isArray(original?.extras)
@@ -1956,6 +1959,10 @@ ${credentials}`;
                 <strong>{formatMoney(daySales.reduce((sum, sale) => sum + sale.total, 0))}</strong>
               </div>
               <div>
+                <small>Por cobrar hoy</small>
+                <strong>{formatMoney(pendingToday)}</strong>
+              </div>
+              <div>
                 <small>Órdenes activas</small>
                 <strong>{daySales.length}</strong>
               </div>
@@ -1971,7 +1978,9 @@ ${credentials}`;
                   className={showPendingOnly ? "text-button active" : "text-button"}
                   onClick={() => setShowPendingOnly(value => !value)}
                 >
-                  {showPendingOnly ? "Mostrar todas las ventas" : `Solo pendientes de cobro (${pendingSales.length})`}
+                  {showPendingOnly
+                    ? "Mostrar todas las ventas"
+                    : `Solo pendientes de cobro (${pendingSales.length}) · ${formatMoney(pendingSales.reduce((sum, sale) => sum + sale.total, 0))}`}
                 </button>
               </div>
               {showPendingOnly && canManageSales && pendingSales.length > 0 && (
