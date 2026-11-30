@@ -309,15 +309,28 @@ export async function refreshCloudSnapshot(
   if (productError) throw productError;
   const remoteSales: any[] = [];
   const salesPageSize = 500;
+  const legacySaleSelect = "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_type,customer_name,delivery_address,payment_status,paid_at,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason";
+  let saleSelect = SALE_SELECT;
   for (let offset = 0; ; offset += salesPageSize) {
-    const { data: page, error: salesError } = await supabase
+    let { data: page, error: salesError } = await supabase
       .from("sales")
-      .select(
-        "id,business_id,device_id,folio,sold_at,cashier_user_id,cashier_name,items,total,shipping_fee,delivery_type,customer_name,customer_phone,delivery_address,payment_status,paid_at,payment_method,cash_received,change_given,updated_at,voided_at,voided_by,void_reason"
-      )
+      .select(saleSelect)
       .in("business_id", ids)
       .order("sold_at", { ascending: false })
       .range(offset, offset + salesPageSize - 1);
+    if (
+      salesError &&
+      saleSelect === SALE_SELECT &&
+      /customer_phone|column .* does not exist/i.test(salesError.message)
+    ) {
+      saleSelect = legacySaleSelect;
+      ({ data: page, error: salesError } = await supabase
+        .from("sales")
+        .select(saleSelect)
+        .in("business_id", ids)
+        .order("sold_at", { ascending: false })
+        .range(offset, offset + salesPageSize - 1));
+    }
     if (salesError) throw salesError;
     remoteSales.push(...(page ?? []));
     if (!page || page.length < salesPageSize) break;

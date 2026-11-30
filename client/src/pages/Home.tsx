@@ -91,6 +91,11 @@ const starterBusiness: Business = {
   createdAt: new Date().toISOString(),
 };
 
+function localDateKey(value: Date | string): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 export default function Home({
   cloudIdentity,
   onCloudSignOut,
@@ -191,6 +196,8 @@ export default function Home({
   } | null>(null);
   const [whatsappShareUrl, setWhatsappShareUrl] = useState("");
   const [syncBusy, setSyncBusy] = useState(false);
+  const [historyDate, setHistoryDate] = useState(() => localDateKey(new Date()));
+  const [historyAllDates, setHistoryAllDates] = useState(false);
   const [deviceAuthorization, setDeviceAuthorization] = useState<{
     key: string;
     authorized: boolean;
@@ -286,14 +293,19 @@ export default function Home({
       !s.voidedAt &&
       new Date(s.createdAt).toDateString() === new Date().toDateString()
   );
-  const pendingSales = (sales || []).filter(
+  const historySales = (sales || []).filter(
+    sale => historyAllDates || localDateKey(sale.createdAt) === historyDate
+  );
+  const pendingSales = historySales.filter(
     sale => !sale.voidedAt && sale.paymentStatus === "pay_on_delivery"
   );
-  const visibleSales = showPendingOnly ? pendingSales : sales || [];
-  const collectedToday = daySales
+  const visibleSales = showPendingOnly ? pendingSales : historySales;
+  const collectedToday = historySales
+    .filter(s => !s.voidedAt)
     .filter(s => s.paymentStatus !== "pay_on_delivery")
     .reduce((sum, sale) => sum + sale.total, 0);
-  const pendingToday = daySales
+  const pendingToday = historySales
+    .filter(s => !s.voidedAt)
     .filter(s => s.paymentStatus === "pay_on_delivery")
     .reduce((sum, sale) => sum + sale.total, 0);
   const saleDraftSubtotal = saleDraft?.lines.reduce((sum, line) => {
@@ -431,6 +443,7 @@ export default function Home({
     !cloudIdentity ||
     activeAccess?.role === "owner" ||
     activeAccess?.role === "manager";
+  const canViewAllHistory = canManageBusiness || cloudIdentity?.isPlatformAdmin === true;
   const canCreateSale = !cloudIdentity || deviceAuthorized;
 
   useEffect(() => {
@@ -1942,34 +1955,63 @@ ${credentials}`;
           >
             <div className="dialog-head">
               <div>
-                <small>RESUMEN DEL DÍA</small>
+                <small>{historyAllDates ? "RESUMEN HISTÓRICO" : "RESUMEN DEL DÍA"}</small>
                 <h2>Historial de ventas</h2>
               </div>
               <button className="icon-btn" onClick={() => setModal(null)}>
                 <X />
               </button>
             </div>
+            <div className="sale-actions" style={{ justifyContent: "space-between", gap: 8, margin: "0 14px 10px", flexWrap: "wrap" }}>
+              {canViewAllHistory && (
+                <label className="text-button">
+                  <input
+                    type="checkbox"
+                    checked={historyAllDates}
+                    onChange={event => {
+                      setHistoryAllDates(event.target.checked);
+                      setShowPendingOnly(false);
+                      setSelectedPendingSaleIds([]);
+                    }}
+                  />
+                  Todas las fechas
+                </label>
+              )}
+              <label className="field-label" style={{ margin: 0 }}>
+                Fecha
+                <input
+                  type="date"
+                  value={historyDate}
+                  disabled={historyAllDates}
+                  onChange={event => {
+                    setHistoryDate(event.target.value);
+                    setShowPendingOnly(false);
+                    setSelectedPendingSaleIds([]);
+                  }}
+                />
+              </label>
+            </div>
             <div className="summary-stats">
               <div>
-                <small>Cobrado hoy</small>
+                <small>Cobrado</small>
                 <strong>{formatMoney(collectedToday)}</strong>
               </div>
               <div>
-                <small>Vendido hoy</small>
-                <strong>{formatMoney(daySales.reduce((sum, sale) => sum + sale.total, 0))}</strong>
+                <small>Vendido</small>
+                <strong>{formatMoney(historySales.filter(s => !s.voidedAt).reduce((sum, sale) => sum + sale.total, 0))}</strong>
               </div>
               <div>
-                <small>Por cobrar hoy</small>
+                <small>Por cobrar</small>
                 <strong>{formatMoney(pendingToday)}</strong>
               </div>
               <div>
-                <small>Órdenes activas</small>
-                <strong>{daySales.length}</strong>
+                <small>Órdenes</small>
+                <strong>{historySales.filter(s => !s.voidedAt).length}</strong>
               </div>
               <div>
                 <small>Pago al entregar</small>
                 <strong>
-                  {daySales.filter(s => s.paymentStatus === "pay_on_delivery").length}
+                  {pendingSales.length}
                 </strong>
               </div>
             </div>
@@ -2044,6 +2086,18 @@ ${credentials}`;
                         {new Date(s.createdAt).toLocaleString("es-MX")} ·{" "}
                         {s.cashierName} · {s.deliveryType === "delivery" ? `Domicilio${s.customerName ? ` · ${s.customerName}` : ""}` : "Recoger"}
                       </small>
+                      <small>
+                        {(s.items as any[])
+                          .map(item => `${Number(item?.qty) || 1}× ${item?.product?.name ?? "Producto"}`)
+                          .join(" · ")}
+                      </small>
+                      {(s.customerName || s.customerPhone || s.deliveryAddress) && (
+                        <small>
+                          Cliente: {s.customerName || "Sin nombre"}
+                          {s.customerPhone ? ` · Tel: ${s.customerPhone}` : ""}
+                          {s.deliveryAddress ? ` · Domicilio: ${s.deliveryAddress}` : ""}
+                        </small>
+                      )}
                       <small>
                         {s.paymentStatus === "pay_on_delivery"
                           ? "PENDIENTE DE PAGO · Pago al entregar"
