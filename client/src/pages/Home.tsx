@@ -58,6 +58,8 @@ import {
   getCurrentOperationalDayKey,
   getOperatingDayKey,
   isValidOperatingHours,
+  selectHistorySales,
+  summarizeHistorySales,
 } from "@/features/pos/operatingDay";
 
 type CartLine = {
@@ -312,27 +314,20 @@ export default function Home({
       getOperatingDayKey(sale.createdAt, operatingDayStart, operatingDayEnd) ===
         currentOperatingDay
   );
-  const historySales = (sales || []).filter(
-    sale =>
-      !sale.voidedAt &&
-      (historyAllDates ||
-        getOperatingDayKey(sale.createdAt, operatingDayStart, operatingDayEnd) ===
-          historyDate)
+  const historySales = selectHistorySales(
+    sales || [],
+    historyDate,
+    historyAllDates,
+    operatingDayStart,
+    operatingDayEnd
   );
+  const historySummary = summarizeHistorySales(historySales);
   // Las cuentas por cobrar no deben desaparecer al cambiar de día: pueden
   // haberse generado ayer y seguir pendientes hasta que se confirme el pago.
   const pendingSales = (sales || []).filter(
     sale => !sale.voidedAt && sale.paymentStatus === "pay_on_delivery"
   );
   const visibleSales = showPendingOnly ? pendingSales : historySales;
-  const collectedToday = historySales
-    .filter(s => !s.voidedAt)
-    .filter(s => s.paymentStatus !== "pay_on_delivery")
-    .reduce((sum, sale) => sum + sale.total, 0);
-  const pendingToday = historySales
-    .filter(s => !s.voidedAt)
-    .filter(s => s.paymentStatus === "pay_on_delivery")
-    .reduce((sum, sale) => sum + sale.total, 0);
   const saleDraftSubtotal = saleDraft?.lines.reduce((sum, line) => {
     const original = line.original as any;
     const extras = Array.isArray(original?.extras)
@@ -2055,25 +2050,23 @@ ${credentials}`;
             <div className="summary-stats">
               <div>
                 <small>Cobrado</small>
-                <strong>{formatMoney(collectedToday)}</strong>
+                <strong>{formatMoney(historySummary.collectedTotal)}</strong>
               </div>
               <div>
                 <small>Vendido</small>
-                <strong>{formatMoney(historySales.filter(s => !s.voidedAt).reduce((sum, sale) => sum + sale.total, 0))}</strong>
+                <strong>{formatMoney(historySummary.salesTotal)}</strong>
               </div>
               <div>
                 <small>Por cobrar</small>
-                <strong>{formatMoney(pendingToday)}</strong>
+                <strong>{formatMoney(historySummary.pendingTotal)}</strong>
               </div>
               <div>
                 <small>Órdenes</small>
-                <strong>{historySales.filter(s => !s.voidedAt).length}</strong>
+                <strong>{historySummary.orderCount}</strong>
               </div>
               <div>
                 <small>Pago al entregar</small>
-                <strong>
-                  {pendingSales.length}
-                </strong>
+                <strong>{historySummary.payOnDeliveryCount}</strong>
               </div>
             </div>
               <div className="sale-actions" style={{ justifyContent: "space-between", margin: "12px 0" }}>

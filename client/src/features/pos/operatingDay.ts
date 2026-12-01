@@ -67,3 +67,40 @@ export function getCurrentOperationalDayKey(
 ): string {
   return getOperatingDayKey(value, start, end) ?? localDateKey(value);
 }
+
+export type HistorySale = {
+  createdAt: Date | string;
+  total: number;
+  paymentStatus: "paid" | "pay_on_delivery";
+  voidedAt?: string | null;
+};
+
+export function selectHistorySales<T extends HistorySale>(
+  sales: T[],
+  historyDate: string,
+  allDates: boolean,
+  start = DEFAULT_OPERATING_DAY_START,
+  end = DEFAULT_OPERATING_DAY_END
+): T[] {
+  return sales.filter(
+    sale =>
+      !sale.voidedAt &&
+      (allDates || getOperatingDayKey(sale.createdAt, start, end) === historyDate)
+  );
+}
+
+export function summarizeHistorySales(sales: HistorySale[]) {
+  const activeSales = sales.filter(sale => !sale.voidedAt);
+  const pendingSales = activeSales.filter(
+    sale => sale.paymentStatus === "pay_on_delivery"
+  );
+  return {
+    salesTotal: activeSales.reduce((sum, sale) => sum + sale.total, 0),
+    collectedTotal: activeSales
+      .filter(sale => sale.paymentStatus !== "pay_on_delivery")
+      .reduce((sum, sale) => sum + sale.total, 0),
+    pendingTotal: pendingSales.reduce((sum, sale) => sum + sale.total, 0),
+    orderCount: activeSales.length,
+    payOnDeliveryCount: pendingSales.length,
+  };
+}
