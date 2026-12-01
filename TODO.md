@@ -32,6 +32,6 @@
 
 - [x] **Legibilidad tipográfica del POS.** La pantalla de caja inicia con letra 20% mayor que la escala normal y ofrece un botón accesible para cambiar entre 100%, 110%, 120% y 130%; al volver a 100% se restaura el tamaño normal. La preferencia se guarda en este dispositivo y funciona offline. El ajuste escala texto sin cambiar la geometría base del layout ni los flujos de venta, administración, historial o impresión.
 
-- [x] **Render/GitHub.** La entrega previa se envió a `github/main`; Render `antojitos-app` terminó `live` y `https://antojitos-app.onrender.com/api/health` respondió `200`. Este nuevo cambio aún debe desplegarse y confirmarse.
+- [x] **Render/GitHub.** La rama `github/main` y el checkpoint de Manus están sincronizados; Render `antojitos-app` confirmó `live` para los cambios actuales y `https://antojitos-app.onrender.com/api/health` respondió `200`. El servicio está configurado para desplegar cada commit de `main`.
 
-- [x] **Comprobaciones automatizadas.** `pnpm check`, `pnpm test` (7 pruebas) y `pnpm build` pasan con la primera implementación del editor. Son verificaciones de código, no una prueba E2E con sesión/terminal real ni certificación absoluta de seguridad.
+- [x] **Comprobaciones automatizadas.** `pnpm check`, `pnpm test` (20 pruebas) y `pnpm build` pasan; también se revisó el diff y la vista de caja en móvil/escritorio. Son verificaciones de código, no una prueba E2E con sesión/terminal real ni certificación absoluta de seguridad.
