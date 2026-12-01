@@ -12,6 +12,7 @@ import {
 } from "@/lib/offline/db";
 import type { Product } from "@/features/pos/seed";
 import { makeId } from "@/lib/offline/utils";
+import { shouldBlockCrossUserSaleInsert } from "./salesSyncPolicy";
 
 export type BusinessAccess = {
   businessId: string;
@@ -586,15 +587,6 @@ export async function syncPendingSales(
   let synced = 0;
   let failed = 0;
   for (const sale of pending) {
-    if (sale.cashierId && sale.cashierId !== userId) {
-      await db.sales.update(sale.id, {
-        syncStatus: "failed",
-        syncError:
-          "Inicia sesión con la cuenta que registró esta venta para sincronizarla sin cambiar su autor.",
-      });
-      failed += 1;
-      continue;
-    }
     try {
       const existing = await supabase
         .from("sales")
@@ -602,6 +594,21 @@ export async function syncPendingSales(
         .eq("id", sale.id)
         .maybeSingle();
       if (existing.error) throw existing.error;
+      if (
+        shouldBlockCrossUserSaleInsert(
+          sale.cashierId,
+          userId,
+          Boolean(existing.data)
+        )
+      ) {
+        await db.sales.update(sale.id, {
+          syncStatus: "failed",
+          syncError:
+            "Esta venta aún no existe en la nube. Inicia sesión con la cuenta que la registró para sincronizarla sin cambiar su autor.",
+        });
+        failed += 1;
+        continue;
+      }
 
       let saved: any = null;
       if (!existing.data) {
