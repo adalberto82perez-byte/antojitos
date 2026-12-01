@@ -52,6 +52,13 @@ import {
   type CloudMember,
   renameBusinessMember,
 } from "@/lib/cloud/supabase";
+import {
+  DEFAULT_OPERATING_DAY_END,
+  DEFAULT_OPERATING_DAY_START,
+  getCurrentOperationalDayKey,
+  getOperatingDayKey,
+  isValidOperatingHours,
+} from "@/features/pos/operatingDay";
 
 type CartLine = {
   key: string;
@@ -89,12 +96,9 @@ const starterBusiness: Business = {
   ...defaultBusiness,
   deviceLimit: 1,
   createdAt: new Date().toISOString(),
+  operatingDayStart: DEFAULT_OPERATING_DAY_START,
+  operatingDayEnd: DEFAULT_OPERATING_DAY_END,
 };
-
-function localDateKey(value: Date | string): string {
-  const date = typeof value === "string" ? new Date(value) : value;
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
 
 export default function Home({
   cloudIdentity,
@@ -196,7 +200,13 @@ export default function Home({
   } | null>(null);
   const [whatsappShareUrl, setWhatsappShareUrl] = useState("");
   const [syncBusy, setSyncBusy] = useState(false);
-  const [historyDate, setHistoryDate] = useState(() => localDateKey(new Date()));
+  const [historyDate, setHistoryDate] = useState(() =>
+    getCurrentOperationalDayKey(
+      new Date(),
+      DEFAULT_OPERATING_DAY_START,
+      DEFAULT_OPERATING_DAY_END
+    )
+  );
   const [historyAllDates, setHistoryAllDates] = useState(false);
   const [deviceAuthorization, setDeviceAuthorization] = useState<{
     key: string;
@@ -227,6 +237,9 @@ export default function Home({
     businesses?.find(b => b.id === activeBizId) ??
     businesses?.[0] ??
     starterBusiness;
+  const operatingDayStart =
+    business.operatingDayStart ?? DEFAULT_OPERATING_DAY_START;
+  const operatingDayEnd = business.operatingDayEnd ?? DEFAULT_OPERATING_DAY_END;
   useEffect(() => {
     const storedMode = localStorage.getItem(`antojitos-ticket-print-mode:${activeBizId}`);
     setTicketPrintMode(storedMode === "sequential" ? "sequential" : "together");
@@ -288,21 +301,23 @@ export default function Home({
   );
   const total = subtotal + shippingFee;
   const count = cart.reduce((sum, x) => sum + x.qty, 0);
+  const currentOperatingDay = getCurrentOperationalDayKey(
+    new Date(),
+    operatingDayStart,
+    operatingDayEnd
+  );
   const daySales = (sales || []).filter(
-    s =>
-      !s.voidedAt &&
-      new Date(s.createdAt).toDateString() === new Date().toDateString()
+    sale =>
+      !sale.voidedAt &&
+      getOperatingDayKey(sale.createdAt, operatingDayStart, operatingDayEnd) ===
+        currentOperatingDay
   );
   const historySales = (sales || []).filter(
     sale =>
       !sale.voidedAt &&
       (historyAllDates ||
-        cloudIdentity?.isPlatformAdmin === true ||
-        ["owner", "manager"].includes(
-          cloudIdentity?.access.find(entry => entry.businessId === activeBizId)
-            ?.role ?? ""
-        ) ||
-        localDateKey(sale.createdAt) === historyDate)
+        getOperatingDayKey(sale.createdAt, operatingDayStart, operatingDayEnd) ===
+          historyDate)
   );
   // Las cuentas por cobrar no deben desaparecer al cambiar de día: pueden
   // haberse generado ayer y seguir pendientes hasta que se confirme el pago.
@@ -457,8 +472,16 @@ export default function Home({
   const canCreateSale = !cloudIdentity || deviceAuthorized;
 
   useEffect(() => {
-    if (canViewAllHistory) setHistoryAllDates(true);
-  }, [activeBizId, canViewAllHistory]);
+    setHistoryDate(
+      getCurrentOperationalDayKey(
+        new Date(),
+        operatingDayStart,
+        operatingDayEnd
+      )
+    );
+    setHistoryAllDates(false);
+    setShowPendingOnly(false);
+  }, [activeBizId, operatingDayStart, operatingDayEnd]);
 
   useEffect(() => {
     if (!cloudIdentity || !activeBizId) return;
@@ -1051,7 +1074,20 @@ export default function Home({
     printWindow.setTimeout(() => printWindow.print(), 100);
   };
   const updateBusiness = async () => {
-    const pending = { ...bizForm, cloudPending: Boolean(cloudIdentity) };
+    const operatingDayStart =
+      bizForm.operatingDayStart ?? DEFAULT_OPERATING_DAY_START;
+    const operatingDayEnd = bizForm.operatingDayEnd ?? DEFAULT_OPERATING_DAY_END;
+    if (!isValidOperatingHours(operatingDayStart, operatingDayEnd)) {
+      announce("Configura horas válidas y diferentes para inicio y cierre del día operativo");
+      return;
+    }
+    const pending = {
+      ...bizForm,
+      operatingDayStart,
+      operatingDayEnd,
+      cloudPending: Boolean(cloudIdentity),
+    };
+    setBizForm(pending);
     await db.businesses.put(pending);
     if (cloudIdentity && navigator.onLine) {
       try {
@@ -1229,7 +1265,9 @@ export default function Home({
     try {
       const [members, devices] = await Promise.all([
         listBusinessMembers(activeBizId),
-        listBusinessDevices(activeBizId),
+        cloudIdentity.isPlatformAdmin === true
+          ? listBusinessDevices(activeBizId)
+          : Promise.resolve([] as CloudDevice[]),
       ]);
       setCloudMembers(members);
       setCloudDevices(devices);
@@ -1973,7 +2011,7 @@ ${credentials}`;
           >
             <div className="dialog-head">
               <div>
-                <small>{historyAllDates ? "RESUMEN HISTÓRICO" : "RESUMEN DEL DÍA"}</small>
+                <small>{historyAllDates ? "RESUMEN HISTÓRICO" : "RESUMEN DEL DÍA OPERATIVO"}</small>
                 <h2>Historial de ventas</h2>
               </div>
               <button className="icon-btn" onClick={() => setModal(null)}>
@@ -1996,7 +2034,7 @@ ${credentials}`;
                 </label>
               )}
               <label className="field-label" style={{ margin: 0 }}>
-                Fecha
+                Fecha de operación
                 <input
                   type="date"
                   value={historyDate}
@@ -2009,6 +2047,11 @@ ${credentials}`;
                 />
               </label>
             </div>
+            {!historyAllDates && (
+              <small className="offline-note" style={{ margin: "0 14px 10px" }}>
+                Turno {operatingDayStart}–{operatingDayEnd} (hora local)
+              </small>
+            )}
             <div className="summary-stats">
               <div>
                 <small>Cobrado</small>
@@ -2648,7 +2691,34 @@ ${credentials}`;
                         }
                       />
                     </label>
+                    <label className="field-label">
+                      Inicio del día operativo
+                      <input
+                        type="time"
+                        step="60"
+                        required
+                        value={bizForm.operatingDayStart?.slice(0, 5) ?? DEFAULT_OPERATING_DAY_START}
+                        onChange={e =>
+                          setBizForm({ ...bizForm, operatingDayStart: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label className="field-label">
+                      Fin del día operativo
+                      <input
+                        type="time"
+                        step="60"
+                        required
+                        value={bizForm.operatingDayEnd?.slice(0, 5) ?? DEFAULT_OPERATING_DAY_END}
+                        onChange={e =>
+                          setBizForm({ ...bizForm, operatingDayEnd: e.target.value })
+                        }
+                      />
+                    </label>
                   </div>
+                  <p className="offline-note">
+                    El horario usa la hora local del equipo. Si el fin es anterior al inicio, el día operativo continúa después de medianoche; las ventas fuera del horario aparecen en “Todas las fechas”.
+                  </p>
                   <button
                     className="primary-btn"
                     onClick={() => void updateBusiness()}

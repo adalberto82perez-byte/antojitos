@@ -11,6 +11,9 @@ create table if not exists public.businesses (
   logo text not null default '🏪',
   phone text not null default '',
   ticket_copies integer not null default 2 check (ticket_copies in (1,2)),
+  operating_day_start time without time zone not null default '17:00',
+  operating_day_end time without time zone not null default '02:00',
+  constraint business_operating_hours_valid check (operating_day_start <> operating_day_end),
   device_limit integer not null default 1 check (device_limit >= 1),
   owner_user_id uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
@@ -122,7 +125,7 @@ revoke update on public.business_members from authenticated;
 grant update (active,display_name) on public.business_members to authenticated;
 -- Managers may edit business profile fields, but cannot transfer ownership or change the primary key.
 revoke update on public.businesses from authenticated;
-grant update (name,subtitle,ticket_footer,currency,logo,phone,ticket_copies,updated_at) on public.businesses to authenticated;
+grant update (name,subtitle,ticket_footer,currency,logo,phone,ticket_copies,operating_day_start,operating_day_end,updated_at) on public.businesses to authenticated;
 
 -- Membership rows can be read by their user. Only owner/manager can manage membership.
 create policy members_read_self on public.business_members for select to authenticated using (user_id=(select auth.uid()) or public.has_business_role(business_id,array['owner','manager']));

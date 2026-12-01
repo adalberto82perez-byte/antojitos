@@ -166,6 +166,8 @@ function fromBusiness(row: any): Business {
     createdAt: row.created_at,
     phone: row.phone ?? "",
     ticketCopies: Number(row.ticket_copies) === 1 ? 1 : 2,
+    operatingDayStart: String(row.operating_day_start ?? "17:00").slice(0, 5),
+    operatingDayEnd: String(row.operating_day_end ?? "02:00").slice(0, 5),
   };
 }
 
@@ -252,7 +254,7 @@ export async function refreshCloudSnapshot(
     const { data, error } = await supabase
       .from("businesses")
       .select(
-        "id,name,subtitle,ticket_footer,currency,logo,device_limit,phone,ticket_copies,created_at"
+        "id,name,subtitle,ticket_footer,currency,logo,device_limit,phone,ticket_copies,operating_day_start,operating_day_end,created_at"
       )
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -301,7 +303,7 @@ export async function refreshCloudSnapshot(
       : supabase
           .from("businesses")
           .select(
-            "id,name,subtitle,ticket_footer,currency,logo,device_limit,phone,ticket_copies,created_at"
+            "id,name,subtitle,ticket_footer,currency,logo,device_limit,phone,ticket_copies,operating_day_start,operating_day_end,created_at"
           )
           .in("id", ids),
     supabase
@@ -787,6 +789,8 @@ export async function saveBusinessToCloud(business: Business): Promise<void> {
       logo: business.logo,
       phone: business.phone?.trim() ?? "",
       ticket_copies: business.ticketCopies === 1 ? 1 : 2,
+      operating_day_start: business.operatingDayStart ?? "17:00",
+      operating_day_end: business.operatingDayEnd ?? "02:00",
       updated_at: new Date().toISOString(),
     })
     .eq("id", business.id);

@@ -12,6 +12,8 @@ export type Business = {
   createdAt: string;
   phone?: string;
   ticketCopies?: 1 | 2;
+  operatingDayStart?: string;
+  operatingDayEnd?: string;
   cloudPending?: boolean;
 };
 export type LocalProduct = Product & {
@@ -127,6 +129,22 @@ class AntojitosDatabase extends Dexie {
             sale.paymentStatus ??= "paid";
             sale.paidAt ??=
               sale.paymentStatus === "paid" ? sale.createdAt : null;
+          });
+      });
+    this.version(5)
+      .stores({
+        businesses: "id, name, createdAt",
+        products: "id, businessId, category, active, name",
+        sales:
+          "id, businessId, createdAt, folio, cashierId, deviceId, syncStatus",
+      })
+      .upgrade(async tx => {
+        await tx
+          .table("businesses")
+          .toCollection()
+          .modify((business: Business) => {
+            business.operatingDayStart ??= "17:00";
+            business.operatingDayEnd ??= "02:00";
           });
       });
   }
