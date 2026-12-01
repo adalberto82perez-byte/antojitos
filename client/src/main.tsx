@@ -6,7 +6,16 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { startLogin } from "./const";
+import {
+  parseTextScale,
+  TEXT_SCALE_STORAGE_KEY,
+} from "./features/pos/textScale";
 import "./index.css";
+
+document.documentElement.style.setProperty(
+  "--pos-text-scale",
+  String(parseTextScale(localStorage.getItem(TEXT_SCALE_STORAGE_KEY)) / 100)
+);
 
 const queryClient = new QueryClient();
 

@@ -30,6 +30,8 @@
 
 - [~] **Impresión POS.** Tickets imprimibles; detección BLE progresiva. Envío ESC/POS requiere validar modelo concreto y la impresión física de varias copias requiere validación con hardware real.
 
+- [x] **Legibilidad tipográfica del POS.** La pantalla de caja inicia con letra 20% mayor que la escala normal y ofrece un botón accesible para cambiar entre 100%, 110%, 120% y 130%; al volver a 100% se restaura el tamaño normal. La preferencia se guarda en este dispositivo y funciona offline. El ajuste escala texto sin cambiar la geometría base del layout ni los flujos de venta, administración, historial o impresión.
+
 - [x] **Render/GitHub.** La entrega previa se envió a `github/main`; Render `antojitos-app` terminó `live` y `https://antojitos-app.onrender.com/api/health` respondió `200`. Este nuevo cambio aún debe desplegarse y confirmarse.
 
 - [x] **Comprobaciones automatizadas.** `pnpm check`, `pnpm test` (7 pruebas) y `pnpm build` pasan con la primera implementación del editor. Son verificaciones de código, no una prueba E2E con sesión/terminal real ni certificación absoluta de seguridad.

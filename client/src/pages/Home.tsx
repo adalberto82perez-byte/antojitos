@@ -32,6 +32,12 @@ import {
   type LocalProduct,
 } from "@/lib/offline/db";
 import { formatMoney, makeId } from "@/lib/offline/utils";
+import {
+  nextTextScale,
+  parseTextScale,
+  TEXT_SCALE_STORAGE_KEY,
+  type TextScale,
+} from "@/features/pos/textScale";
 import type { CachedCloudIdentity } from "@/lib/cloud/supabase";
 import {
   createDeviceActivation,
@@ -114,6 +120,9 @@ export default function Home({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Todos");
   const [dark, setDark] = useState(false);
+  const [textScale, setTextScale] = useState<TextScale>(() =>
+    parseTextScale(localStorage.getItem(TEXT_SCALE_STORAGE_KEY))
+  );
   const [drawer, setDrawer] = useState(false);
   const [modal, setModal] = useState<
     "checkout" | "customize" | "admin" | "history" | "activation" | null
@@ -242,6 +251,13 @@ export default function Home({
   const operatingDayStart =
     business.operatingDayStart ?? DEFAULT_OPERATING_DAY_START;
   const operatingDayEnd = business.operatingDayEnd ?? DEFAULT_OPERATING_DAY_END;
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--pos-text-scale",
+      String(textScale / 100)
+    );
+    localStorage.setItem(TEXT_SCALE_STORAGE_KEY, String(textScale));
+  }, [textScale]);
   useEffect(() => {
     const storedMode = localStorage.getItem(`antojitos-ticket-print-mode:${activeBizId}`);
     setTicketPrintMode(storedMode === "sequential" ? "sequential" : "together");
@@ -1506,6 +1522,15 @@ ${credentials}`;
               <span className="desktop-label">Admin</span>
             </button>
           )}
+          <button
+            className="icon-btn font-scale-button"
+            onClick={() => setTextScale(current => nextTextScale(current))}
+            title={`Tamaño de letra ${textScale}%. Toca para cambiar.`}
+            aria-label={`Tamaño de letra ${textScale} por ciento. Cambiar tamaño.`}
+          >
+            <span aria-hidden="true">A+</span>
+            <span className="desktop-label"> {textScale}%</span>
+          </button>
           {cloudIdentity && cloudIdentity.isPlatformAdmin === true && (
             <a
               className="icon-btn"
