@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   QrCode,
@@ -239,6 +239,84 @@ export default function Home({
       ? requestedBizId
       : allowedBizIds[0] || ""
     : requestedBizId;
+  const saleDraftStorageKey = activeBizId
+    ? `antojitos-active-sale-v1:${activeBizId}`
+    : "";
+  const restoredSaleDraftKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (!saleDraftStorageKey || restoredSaleDraftKey.current === saleDraftStorageKey)
+      return;
+    restoredSaleDraftKey.current = saleDraftStorageKey;
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(saleDraftStorageKey) || "null"
+      ) as {
+        cart?: CartLine[];
+        pay?: string;
+        paymentStatus?: "paid" | "pay_on_delivery";
+        received?: number;
+        deliveryType?: "pickup" | "delivery";
+        shippingFee?: number;
+        customerName?: string;
+        customerPhone?: string;
+        deliveryAddress?: string;
+      } | null;
+      if (!saved) return;
+      if (Array.isArray(saved.cart) && saved.cart.length) {
+        setCart(saved.cart);
+        setModal("checkout");
+      }
+      if (saved.pay) setPay(saved.pay);
+      if (saved.paymentStatus) setPaymentStatus(saved.paymentStatus);
+      if (typeof saved.received === "number") setReceived(saved.received);
+      if (saved.deliveryType) setDeliveryType(saved.deliveryType);
+      if (typeof saved.shippingFee === "number") setShippingFee(saved.shippingFee);
+      if (typeof saved.customerName === "string") setCustomerName(saved.customerName);
+      if (typeof saved.customerPhone === "string") setCustomerPhone(saved.customerPhone);
+      if (typeof saved.deliveryAddress === "string") setDeliveryAddress(saved.deliveryAddress);
+      announce("Se recuperó el pedido que estaba capturándose");
+    } catch {
+      localStorage.removeItem(saleDraftStorageKey);
+    }
+  }, [saleDraftStorageKey]);
+  useEffect(() => {
+    if (!saleDraftStorageKey || restoredSaleDraftKey.current !== saleDraftStorageKey)
+      return;
+    const hasDraft =
+      cart.length > 0 ||
+      Boolean(customerName || customerPhone || deliveryAddress) ||
+      deliveryType === "delivery" ||
+      paymentStatus === "pay_on_delivery";
+    if (!hasDraft) {
+      localStorage.removeItem(saleDraftStorageKey);
+      return;
+    }
+    localStorage.setItem(
+      saleDraftStorageKey,
+      JSON.stringify({
+        cart,
+        pay,
+        paymentStatus,
+        received,
+        deliveryType,
+        shippingFee,
+        customerName,
+        customerPhone,
+        deliveryAddress,
+      })
+    );
+  }, [
+    saleDraftStorageKey,
+    cart,
+    pay,
+    paymentStatus,
+    received,
+    deliveryType,
+    shippingFee,
+    customerName,
+    customerPhone,
+    deliveryAddress,
+  ]);
   const deviceFingerprint = localStorage.getItem("antojitos-device-id") || "";
   const deviceAuthorizationKey = `${activeBizId}:${deviceFingerprint}`;
   const deviceAuthorized =

@@ -45,9 +45,16 @@ export default function CloudPOSGate() {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    const cached = readCachedIdentity(nextSession.user.id);
+    if (cached) {
+      // The session and last authorized business are already local. Do not
+      // keep the POS locked behind a slow network refresh after screen lock.
+      setIdentity(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
-      const cached = readCachedIdentity(nextSession.user.id);
       if (navigator.onLine) {
         try {
           const fresh = await withTimeout(refreshCloudSnapshot(nextSession.user), 10000);
