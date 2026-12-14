@@ -51,10 +51,25 @@ export type Sale = {
   syncError?: string;
 };
 
+export type ActiveOrderDraft = {
+  id: string;
+  cart: unknown[];
+  pay: string;
+  paymentStatus: "paid" | "pay_on_delivery";
+  received: number;
+  deliveryType: "pickup" | "delivery";
+  shippingFee: number;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  updatedAt: string;
+};
+
 class AntojitosDatabase extends Dexie {
   businesses!: EntityTable<Business, "id">;
   products!: EntityTable<LocalProduct, "id">;
   sales!: EntityTable<Sale, "id">;
+  activeOrderDrafts!: EntityTable<ActiveOrderDraft, "id">;
   constructor() {
     super("antojitos-pos-v1");
     this.version(1).stores({
@@ -147,6 +162,13 @@ class AntojitosDatabase extends Dexie {
             business.operatingDayEnd ??= "02:00";
           });
       });
+    this.version(6).stores({
+      businesses: "id, name, createdAt",
+      products: "id, businessId, category, active, name",
+      sales:
+        "id, businessId, createdAt, folio, cashierId, deviceId, syncStatus",
+      activeOrderDrafts: "id, updatedAt",
+    });
   }
 }
 export const db = new AntojitosDatabase();

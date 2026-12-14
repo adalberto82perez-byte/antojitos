@@ -246,38 +246,43 @@ export default function Home({
   useEffect(() => {
     if (!saleDraftStorageKey || restoredSaleDraftKey.current === saleDraftStorageKey)
       return;
-    restoredSaleDraftKey.current = saleDraftStorageKey;
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(saleDraftStorageKey) || "null"
-      ) as {
-        cart?: CartLine[];
-        pay?: string;
-        paymentStatus?: "paid" | "pay_on_delivery";
-        received?: number;
-        deliveryType?: "pickup" | "delivery";
-        shippingFee?: number;
-        customerName?: string;
-        customerPhone?: string;
-        deliveryAddress?: string;
-      } | null;
-      if (!saved) return;
-      if (Array.isArray(saved.cart) && saved.cart.length) {
-        setCart(saved.cart);
-        setModal("checkout");
+    let live = true;
+    void (async () => {
+      try {
+        const saved =
+          (await db.activeOrderDrafts.get(saleDraftStorageKey)) ??
+          (() => {
+            try {
+              return JSON.parse(
+                localStorage.getItem(saleDraftStorageKey) || "null"
+              );
+            } catch {
+              return null;
+            }
+          })();
+        if (!live) return;
+        restoredSaleDraftKey.current = saleDraftStorageKey;
+        if (!saved) return;
+        if (Array.isArray(saved.cart) && saved.cart.length) {
+          setCart(saved.cart as CartLine[]);
+          setModal("checkout");
+        }
+        if (saved.pay) setPay(saved.pay);
+        if (saved.paymentStatus) setPaymentStatus(saved.paymentStatus);
+        if (typeof saved.received === "number") setReceived(saved.received);
+        if (saved.deliveryType) setDeliveryType(saved.deliveryType);
+        if (typeof saved.shippingFee === "number") setShippingFee(saved.shippingFee);
+        if (typeof saved.customerName === "string") setCustomerName(saved.customerName);
+        if (typeof saved.customerPhone === "string") setCustomerPhone(saved.customerPhone);
+        if (typeof saved.deliveryAddress === "string") setDeliveryAddress(saved.deliveryAddress);
+        announce("Se recuperó el pedido que estaba capturándose");
+      } catch {
+        restoredSaleDraftKey.current = saleDraftStorageKey;
       }
-      if (saved.pay) setPay(saved.pay);
-      if (saved.paymentStatus) setPaymentStatus(saved.paymentStatus);
-      if (typeof saved.received === "number") setReceived(saved.received);
-      if (saved.deliveryType) setDeliveryType(saved.deliveryType);
-      if (typeof saved.shippingFee === "number") setShippingFee(saved.shippingFee);
-      if (typeof saved.customerName === "string") setCustomerName(saved.customerName);
-      if (typeof saved.customerPhone === "string") setCustomerPhone(saved.customerPhone);
-      if (typeof saved.deliveryAddress === "string") setDeliveryAddress(saved.deliveryAddress);
-      announce("Se recuperó el pedido que estaba capturándose");
-    } catch {
-      localStorage.removeItem(saleDraftStorageKey);
-    }
+    })();
+    return () => {
+      live = false;
+    };
   }, [saleDraftStorageKey]);
   useEffect(() => {
     if (!saleDraftStorageKey || restoredSaleDraftKey.current !== saleDraftStorageKey)
@@ -288,9 +293,24 @@ export default function Home({
       deliveryType === "delivery" ||
       paymentStatus === "pay_on_delivery";
     if (!hasDraft) {
+      void db.activeOrderDrafts.delete(saleDraftStorageKey);
       localStorage.removeItem(saleDraftStorageKey);
       return;
     }
+    const draft = {
+      id: saleDraftStorageKey,
+      cart,
+      pay,
+      paymentStatus,
+      received,
+      deliveryType,
+      shippingFee,
+      customerName,
+      customerPhone,
+      deliveryAddress,
+      updatedAt: new Date().toISOString(),
+    };
+    void db.activeOrderDrafts.put(draft);
     localStorage.setItem(
       saleDraftStorageKey,
       JSON.stringify({
