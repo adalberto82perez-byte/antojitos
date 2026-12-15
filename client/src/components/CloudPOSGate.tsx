@@ -26,8 +26,13 @@ function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
 export default function CloudPOSGate() {
   const configured = isSupabaseConfigured();
   const [session, setSession] = useState<Session | null>(null);
-  const [identity, setIdentity] = useState<CachedCloudIdentity | null>(null);
-  const [loading, setLoading] = useState(configured);
+  // The cached authorization is the fast offline boot path. Supabase auth is
+  // restored after the POS is already usable instead of blocking the cashier
+  // on a slow getSession() call after Android wakes Chrome.
+  const [identity, setIdentity] = useState<CachedCloudIdentity | null>(() =>
+    readCachedIdentity()
+  );
+  const [loading, setLoading] = useState(configured && !readCachedIdentity());
   const [error, setError] = useState("");
   const [deviceBlocked, setDeviceBlocked] = useState(false);
 
@@ -88,14 +93,29 @@ export default function CloudPOSGate() {
     if (!supabase) { setLoading(false); return; }
     let active = true;
     void withTimeout(supabase.auth.getSession(), 8000)
-      .then(({ data }) => { if (active) void acceptSession(data.session); })
+      .then(({ data }) => {
+        if (!active) return;
+        if (data.session) void acceptSession(data.session);
+        else if (!readCachedIdentity()) {
+          setLoading(false);
+        }
+      })
       .catch(caught => {
         if (!active) return;
-        setError(caught instanceof Error ? caught.message : "No se pudo restaurar la sesión; vuelve a intentarlo.");
+        // A cached identity is enough to keep the local POS usable while the
+        // network/auth session is unavailable. Do not replace the fast local
+        // screen with an 8-second error after Android resumes.
+        if (!readCachedIdentity())
+          setError(caught instanceof Error ? caught.message : "No se pudo restaurar la sesión; vuelve a intentarlo.");
         setLoading(false);
       });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (active) void acceptSession(nextSession);
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return;
+      if (event === "SIGNED_OUT") {
+        void acceptSession(null);
+      } else if (nextSession) {
+        void acceptSession(nextSession);
+      }
     });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [configured, acceptSession]);
@@ -139,7 +159,7 @@ export default function CloudPOSGate() {
   if (!configured) return import.meta.env.DEV ? <Home /> : <main className="auth-page"><section className="notice-box warning"><b>Acceso no disponible</b><p>La aplicación no tiene configurada la autenticación de Supabase. No se permite usar la caja ni administrar datos en este despliegue.</p></section><p className="auth-pos-link"><Link href="/superadmin">Abrir superadministración</Link></p></main>;
   if (loading) return <div className="loading-screen"><span className="brand-mark">🍔</span><b>Verificando sesión y negocio…</b></div>;
   if (deviceBlocked && session) return <main className="auth-page"><section className="notice-box warning"><b>Acceso detenido: dispositivo no autorizado</b><p>El usuario y contraseña son correctos, pero este dispositivo no tiene permiso para este negocio. El permiso se comprueba antes de descargar menú, ventas o abrir la caja.</p><p>La autorización se vincula a este navegador y al negocio al activar un QR. Para cambiar de equipo, el administrador debe revocar el anterior o aumentar el cupo y emitir un QR nuevo; abre ese QR en este dispositivo.</p></section></main>;
-  if (!identity || !session) return <main className="auth-page">
+  if (!identity) return <main className="auth-page">
     {error && <div className="auth-error" role="alert">{error}</div>}
     {session && <section className="notice-box warning"><b>Cuenta sin negocio asignado</b><p>La cuenta está autenticada, pero no tiene una membresía activa. Si eres administradora de plataforma, entra al panel global para crear negocios o solicitar el alta inicial.</p></section>}
     <AuthAccess session={session} onSession={handleAccessSession} accessHref="/"/>
