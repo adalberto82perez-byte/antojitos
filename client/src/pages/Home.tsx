@@ -460,19 +460,26 @@ export default function Home({
 
   useEffect(() => {
     const init = async () => {
-      if (!cloudIdentity && (await db.businesses.count()) === 0)
-        await db.businesses.put(starterBusiness);
-      if (!cloudIdentity && (await db.products.count()) === 0)
-        await db.products.bulkPut(
-          chanMenu.map(p => ({
-            ...p,
-            businessId: starterBusiness.id,
-            active: true,
-          }))
-        );
       if (!localStorage.getItem("antojitos-device-id"))
         localStorage.setItem("antojitos-device-id", makeId());
+      // Paint the local POS first. IndexedDB may take a moment to wake after
+      // Android suspends Chrome; it must not keep the cashier on the loading
+      // screen while the existing local data is being opened or seeded.
       setReady(true);
+      try {
+        if (!cloudIdentity && (await db.businesses.count()) === 0)
+          await db.businesses.put(starterBusiness);
+        if (!cloudIdentity && (await db.products.count()) === 0)
+          await db.products.bulkPut(
+            chanMenu.map(p => ({
+              ...p,
+              businessId: starterBusiness.id,
+              active: true,
+            }))
+          );
+      } catch (error) {
+        console.error("No se pudo preparar la base local al iniciar", error);
+      }
     };
     void init();
     const update = () => setOfflineStatus(!navigator.onLine);
